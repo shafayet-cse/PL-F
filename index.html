@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PL-F Performance & ND Dashboard | MGI</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f1f5f9; color: #1e293b; display: flex; min-height: 100vh; }
+    .sidebar { width: 250px; background: #0f172a; color: #cbd5e1; display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0; }
+    .brand { padding: 20px; border-bottom: 1px solid #1e293b; display: flex; align-items: center; gap: 12px; }
+    .brand-logo { width: 38px; height: 38px; border-radius: 10px; background: #4f46e5; color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+    .brand-title { color: #fff; font-weight: 700; font-size: 16px; }
+    .brand-sub { font-size: 11px; color: #94a3b8; }
+    .nav-section { padding: 16px; }
+    .nav-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; margin: 16px 0 8px 8px; }
+    .nav-btn { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; border: none; background: transparent; color: #cbd5e1; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; margin-bottom: 4px; transition: 0.15s; }
+    .nav-btn:hover { background: #1e293b; color: #fff; }
+    .nav-btn.active { background: #4f46e5; color: #fff; }
+    .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 4px; }
+    .cat-btn { padding: 8px; border-radius: 8px; border: none; background: #1e293b; color: #cbd5e1; font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.15s; }
+    .cat-btn.active { background: #10b981; color: #fff; }
+    .sidebar-footer { padding: 16px; border-top: 1px solid #1e293b; display: flex; flex-direction: column; gap: 8px; }
+    .action-btn { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 12px; font-weight: 600; cursor: pointer; text-align: center; transition: 0.15s; }
+    .action-btn:hover { background: #334155; }
+    .action-btn.export { background: rgba(79,70,229,0.2); border-color: rgba(79,70,229,0.4); color: #a5b4fc; }
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 16px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 20; }
+    .page-title-row { display: flex; align-items: center; gap: 10px; }
+    .page-title { font-size: 19px; font-weight: 700; color: #0f172a; }
+    .badge-cat { background: #e0e7ff; color: #4338ca; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .sync-text { font-size: 12px; color: #64748b; margin-top: 3px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .dropdown { position: relative; }
+    .drop-btn { padding: 8px 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px; font-weight: 600; color: #334155; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+    .drop-btn:hover { background: #f1f5f9; }
+    .drop-menu { display: none; position: absolute; right: 0; top: 38px; width: 230px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); padding: 8px; z-index: 50; max-height: 280px; overflow-y: auto; }
+    .drop-menu.open { display: block; }
+    .drop-actions { display: flex; justify-content: space-between; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid #f1f5f9; font-size: 11px; font-weight: 700; }
+    .drop-actions button { background: none; border: none; cursor: pointer; }
+    .drop-item { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+    .drop-item:hover { background: #f8fafc; }
+    .reset-btn { padding: 8px 12px; background: #ffe4e6; color: #e11d48; border: none; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .content { padding: 20px 24px; display: flex; flex-direction: column; gap: 20px; }
+    .kpi-grid-6 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+    .kpi-grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    .kpi-label { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi-val { font-size: 22px; font-weight: 800; color: #0f172a; margin-top: 6px; }
+    .kpi-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .c-indigo { color: #4f46e5; }
+    .c-emerald { color: #10b981; }
+    .c-rose { color: #e11d48; }
+    .c-sky { color: #0284c7; }
+    .c-amber { color: #d97706; }
+    .charts-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+    .charts-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 1024px) { .charts-2, .charts-equal { grid-template-columns: 1fr; } .sidebar { display: none; } }
+    .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .chart-title { font-size: 14px; font-weight: 700; color: #1e293b; }
+    .legend { display: flex; gap: 12px; font-size: 11px; font-weight: 600; color: #475569; }
+    .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 4px; }
+    .table-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+    .table-top { padding: 14px 16px; border-bottom: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .search-box { padding: 7px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px; width: 240px; }
+    .table-wrap { overflow-x: auto; max-height: 420px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    th { background: #f8fafc; color: #475569; font-weight: 700; text-transform: uppercase; font-size: 11px; padding: 11px 12px; position: sticky; top: 0; border-bottom: 1px solid #e2e8f0; }
+    td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; }
+    tr:hover td { background: #f8fafc; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .pill { padding: 3px 8px; border-radius: 999px; font-weight: 700; font-size: 11px; }
+    .pill-green { background: #dcfce7; color: #15803d; }
+    .pill-amber { background: #fef3c7; color: #b45309; }
+    .pill-red { background: #ffe4e6; color: #be123c; }
+    .hidden { display: none !important; }
+    .funnel-row { margin-bottom: 14px; }
+    .funnel-meta { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 5px; }
+    .funnel-track { width: 100%; height: 26px; background: #f1f5f9; border-radius: 8px; overflow: hidden; }
+    .funnel-fill { height: 100%; border-radius: 8px; transition: width 0.4s ease; }
+    .hbar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; }
+    .hbar-label { width: 115px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hbar-track { flex: 1; height: 16px; background: #f1f5f9; border-radius: 6px; overflow: hidden; }
+    .hbar-fill { height: 100%; border-radius: 6px; }
+    .hbar-val { width: 65px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div>
+    <div class="brand">
+      <div class="brand-logo">PL-F</div>
+      <div>
+        <div class="brand-title">MGI Analytics</div>
+        <div class="brand-sub">Water & CSD Division</div>
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Reports</div>
+      <button id="nav-sales" class="nav-btn active" onclick="switchTab('sales')">📊 Sales Performance</button>
+      <button id="nav-nd" class="nav-btn" onclick="switchTab('nd')">🏪 ND Coverage Report</button>
+
+      <div class="nav-label">Category Sheet</div>
+      <div class="cat-grid">
+        <button id="prod-CSD" class="cat-btn active" onclick="switchProduct('CSD')">CSD</button>
+        <button id="prod-Water" class="cat-btn" onclick="switchProduct('Water')">Water</button>
+      </div>
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <button class="action-btn" onclick="syncGoogleSheet()">↻ Sync Google Sheet</button>
+    <label class="action-btn" style="cursor:pointer;">
+      📁 Upload Local CSV
+      <input type="file" accept=".csv" onchange="handleLocalCSV(event)" style="display:none;" />
+    </label>
+    <button class="action-btn export" onclick="exportFilteredCSV()">⬇ Export Filtered CSV</button>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div>
+      <div class="page-title-row">
+        <h1 id="page-title" class="page-title">Sales Performance Overview</h1>
+        <span id="active-badge" class="badge-cat">CSD</span>
+      </div>
+      <div id="sync-status" class="sync-text">Connecting to Google Sheet...</div>
+    </div>
+
+    <div class="filters">
+      <div class="dropdown" id="wrap-month">
+        <button class="drop-btn" onclick="toggleDropdown('month')"><span id="label-month">Month: All (12)</span> ▾</button>
+        <div class="drop-menu" id="menu-month"></div>
+      </div>
+      <div class="dropdown" id="wrap-wing">
+        <button class="drop-btn" onclick="toggleDropdown('wing')"><span id="label-wing">Wing: All</span> ▾</button>
+        <div class="drop-menu" id="menu-wing"></div>
+      </div>
+      <div class="dropdown" id="wrap-region">
+        <button class="drop-btn" onclick="toggleDropdown('region')"><span id="label-region">Region: All</span> ▾</button>
+        <div class="drop-menu" id="menu-region"></div>
+      </div>
+      <div class="dropdown" id="wrap-territory">
+        <button class="drop-btn" onclick="toggleDropdown('territory')"><span id="label-territory">TM / Terr: All</span> ▾</button>
+        <div class="drop-menu" id="menu-territory"></div>
+      </div>
+      <button class="reset-btn" onclick="resetAllFilters()">Reset</button>
+    </div>
+  </header>
+
+  <div class="content">
+    <!-- Organization KPIs -->
+    <div class="kpi-grid-6">
+      <div class="card"><div class="kpi-label">Active Wings</div><div id="kpi-wings" class="kpi-val">0</div><div class="kpi-sub">Divisional Wings</div></div>
+      <div class="card"><div class="kpi-label">Active Regions</div><div id="kpi-regions" class="kpi-val">0</div><div class="kpi-sub">Sales Regions</div></div>
+      <div class="card"><div class="kpi-label">Total TM (Terr.)</div><div id="kpi-tms" class="kpi-val c-indigo">0</div><div class="kpi-sub">Active Territories</div></div>
+      <div class="card"><div class="kpi-label">YoY Growth (Pri)</div><div id="kpi-yoy" class="kpi-val c-emerald">0%</div><div class="kpi-sub">2026 vs 2025</div></div>
+      <div class="card"><div class="kpi-label">Sec / Pri Ratio</div><div id="kpi-sec-ratio" class="kpi-val c-sky">0%</div><div class="kpi-sub">Secondary Offtake</div></div>
+      <div class="card"><div class="kpi-label">Avg Sales / TM</div><div id="kpi-avg-tm" class="kpi-val">0</div><div class="kpi-sub">Ctn per Territory</div></div>
+    </div>
+
+    <!-- SALES TAB -->
+    <div id="tab-sales" style="display:flex; flex-direction:column; gap:20px;">
+      <div class="kpi-grid-6">
+        <div class="card"><div class="kpi-label">Target 2026</div><div id="s-target" class="kpi-val">0</div><div class="kpi-sub">Ctn</div></div>
+        <div class="card"><div class="kpi-label">Primary 2026</div><div id="s-pri26" class="kpi-val c-indigo">0</div><div class="kpi-sub">Ctn</div></div>
+        <div class="card"><div class="kpi-label">Achievement %</div><div id="s-ach" class="kpi-val c-emerald">0%</div><div class="kpi-sub">Pri 26 ÷ Target</div></div>
+        <div class="card"><div class="kpi-label">Target Gap</div><div id="s-gap" class="kpi-val c-rose">0</div><div class="kpi-sub">Surplus / Deficit</div></div>
+        <div class="card"><div class="kpi-label">Primary 2025</div><div id="s-pri25" class="kpi-val">0</div><div class="kpi-sub">Last Year Ctn</div></div>
+        <div class="card"><div class="kpi-label">Secondary 2026</div><div id="s-sec26" class="kpi-val c-sky">0</div><div class="kpi-sub">Ctn</div></div>
+      </div>
+
+      <div class="charts-2">
+        <div class="card">
+          <div class="chart-header">
+            <div class="chart-title">Monthly Target vs Primary 26 (Ctn)</div>
+            <div class="legend">
+              <span><i class="dot" style="background:#cbd5e1;"></i>Target 26</span>
+              <span><i class="dot" style="background:#4f46e5;"></i>Primary 26</span>
+            </div>
+          </div>
+          <div id="svg-target-pri"></div>
+        </div>
+        <div class="card">
+          <div class="chart-header"><div class="chart-title">Sales Conversion Funnel</div></div>
+          <div id="box-funnel" style="padding-top:10px;"></div>
+        </div>
+      </div>
+
+      <div class="charts-equal">
+        <div class="card">
+          <div class="chart-header">
+            <div class="chart-title">Primary Sales Trend (2025 vs 2026)</div>
+            <div class="legend">
+              <span><i class="dot" style="background:#94a3b8;"></i>Pri 2025</span>
+              <span><i class="dot" style="background:#10b981;"></i>Pri 2026</span>
+            </div>
+          </div>
+          <div id="svg-yoy-trend"></div>
+        </div>
+        <div class="card">
+          <div class="chart-header">
+            <div class="chart-title">Secondary Sales Trend (2025 vs 2026)</div>
+            <div class="legend">
+              <span><i class="dot" style="background:#fbbf24;"></i>Sec 2025</span>
+              <span><i class="dot" style="background:#0284c7;"></i>Sec 2026</span>
+            </div>
+          </div>
+          <div id="svg-sec-trend"></div>
+        </div>
+      </div>
+
+      <div class="charts-equal">
+        <div class="card">
+          <div class="chart-header"><div class="chart-title">Wing Contribution (Primary 26 Ctn)</div></div>
+          <div id="box-wing-share"></div>
+        </div>
+        <div class="card">
+          <div class="chart-header"><div class="chart-title">Top 10 Territories (Primary 26 Ctn)</div></div>
+          <div id="box-top-tm"></div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-top">
+          <div class="chart-title">Territory Sales Performance Breakdown</div>
+          <input id="search-sales" class="search-box" onkeyup="renderAll()" placeholder="Search territory, region, wing..." />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Wing</th><th>Region</th><th>Territory (TM)</th>
+                <th class="num">Target 26</th><th class="num">Pri 25</th><th class="num">Pri 26</th>
+                <th class="num">Ach %</th><th class="num">YoY %</th><th class="num">Sec 25</th><th class="num">Sec 26</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-sales"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ND TAB -->
+    <div id="tab-nd" class="hidden" style="display:flex; flex-direction:column; gap:20px;">
+      <div class="kpi-grid-4">
+        <div class="card"><div class="kpi-label">Register Outlets (Avg)</div><div id="nd-reg" class="kpi-val">0</div><div class="kpi-sub">Total Universe</div></div>
+        <div class="card"><div class="kpi-label">Covered Outlets (Avg)</div><div id="nd-cov" class="kpi-val c-emerald">0</div><div class="kpi-sub">Active Billed</div></div>
+        <div class="card"><div class="kpi-label">Numeric Distribution (ND %)</div><div id="nd-pct" class="kpi-val c-indigo">0%</div><div class="kpi-sub">Covered ÷ Register</div></div>
+        <div class="card"><div class="kpi-label">Uncovered Outlet Gap</div><div id="nd-gap" class="kpi-val c-amber">0</div><div class="kpi-sub">Opportunity Outlets</div></div>
+      </div>
+
+      <div class="charts-2">
+        <div class="card">
+          <div class="chart-header">
+            <div class="chart-title">Month-wise Register vs Covered Outlets</div>
+            <div class="legend">
+              <span><i class="dot" style="background:#cbd5e1;"></i>Register</span>
+              <span><i class="dot" style="background:#10b981;"></i>Covered</span>
+            </div>
+          </div>
+          <div id="svg-nd-monthly"></div>
+        </div>
+        <div class="card">
+          <div class="chart-header"><div class="chart-title">ND % by Wing</div></div>
+          <div id="box-nd-wing"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chart-header"><div class="chart-title">Bottom 10 Territories by ND % (Focus Areas)</div></div>
+        <div id="box-nd-bottom"></div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-top">
+          <div class="chart-title">Territory Numeric Distribution (ND %) Report</div>
+          <input id="search-nd" class="search-box" onkeyup="renderAll()" placeholder="Search territory, region, wing..." />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Wing</th><th>Region</th><th>Territory (TM)</th>
+                <th class="num">Register Outlet</th><th class="num">Covered Outlet</th>
+                <th class="num">Uncovered Gap</th><th class="num">ND %</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-nd"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const SHEET_ID = "1V_My1msfNFvYOitUTKJ7Fc4w_LxNePbf";
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  let currentProduct = "CSD";
+  let allData = [];
+
+  let selMonths = new Set([0,1,2,3,4,5,6,7,8,9,10,11]);
+  let selWings = new Set();
+  let selRegions = new Set();
+  let selTerritories = new Set();
+
+  const num = (v) => {
+    if (v === null || v === undefined || v === "" || v === "-" || v === "#N/A") return 0;
+    const n = parseFloat(String(v).replace(/,/g, "").trim());
+    return isNaN(n) ? 0 : n;
+  };
+  const fmt = (n) => Math.round(n).toLocaleString("en-US");
+
+  // Built-in RFC-4180 CSV Parser (Zero external dependency)
+  function parseCSVText(text) {
+    const rows = [];
+    let row = [], val = "", inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i], next = text[i + 1];
+      if (inQuotes) {
+        if (ch === '"' && next === '"') { val += '"'; i++; }
+        else if (ch === '"') { inQuotes = false; }
+        else { val += ch; }
+      } else {
+        if (ch === '"') { inQuotes = true; }
+        else if (ch === ',') { row.push(val); val = ""; }
+        else if (ch === '\r' && next === '\n') { row.push(val); rows.push(row); row = []; val = ""; i++; }
+        else if (ch === '\n' || ch === '\r') { row.push(val); rows.push(row); row = []; val = ""; }
+        else { val += ch; }
+      }
+    }
+    if (val.length > 0 || row.length > 0) { row.push(val); rows.push(row); }
+    return rows;
+  }
+
+  function processRows(rows) {
+    allData = [];
+    for (let i = 2; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r || r.length < 10) continue;
+      const wing = String(r[1] || "").trim();
+      const region = String(r[2] || "").trim();
+      const territory = String(r[3] || "").trim();
+      if (!wing || wing === "#N/A" || !territory) continue;
+
+      const target = [], pri25 = [], pri26 = [], sec25 = [], sec26 = [], reg = [], cov = [];
+      for (let m = 0; m < 12; m++) {
+        target.push(num(r[4 + m]));
+        pri25.push(num(r[16 + m]));
+        pri26.push(num(r[28 + m]));
+        sec25.push(num(r[40 + m]));
+        sec26.push(num(r[52 + m]));
+        reg.push(num(r[64 + m]));
+        cov.push(num(r[76 + m]));
+      }
+      allData.push({ wing, region, territory, target, pri25, pri26, sec25, sec26, reg, cov });
+    }
+    initFilters();
+    renderAll();
+  }
+
+  // Dual Sync: Direct Fetch + JSONP Script Fallback for local file://
+  function syncGoogleSheet() {
+    const statusEl = document.getElementById("sync-status");
+    statusEl.innerText = `Syncing ${currentProduct} from Google Sheets...`;
+
+    const csvUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(currentProduct)}`;
+
+    fetch(csvUrl)
+      .then(res => {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.text();
+      })
+      .then(text => {
+        const rows = parseCSVText(text);
+        if (rows.length > 2) {
+          processRows(rows);
+          statusEl.innerText = `Live Synced (${currentProduct}) • ${allData.length} Territories • ${new Date().toLocaleTimeString()}`;
+        } else {
+          throw new Error("Empty sheet");
+        }
+      })
+      .catch(() => {
+        // Fallback to JSONP (works on local file:// even when fetch is CORS-blocked)
+        loadViaJSONP();
+      });
+  }
+
+  function loadViaJSONP() {
+    const statusEl = document.getElementById("sync-status");
+    const cbName = "gvizCb_" + Date.now();
+    const oldScript = document.getElementById("gviz-script");
+    if (oldScript) oldScript.remove();
+
+    window[cbName] = function(json) {
+      delete window[cbName];
+      if (!json || !json.table || !json.table.rows) {
+        statusEl.innerText = "Could not parse Google Sheet. Ensure sheet is shared as 'Anyone with the link > Viewer'.";
+        return;
+      }
+      const rows = json.table.rows.map(r => (r.c || []).map(cell => cell ? (cell.v !== null ? cell.v : "") : ""));
+      // Google Visualization API skips empty/header rows differently; find where SL=1 starts
+      let startIdx = 0;
+      for (let i = 0; i < rows.length; i++) {
+        if (String(rows[i][1] || "").includes("_W") && String(rows[i][3] || "").includes("_T")) {
+          startIdx = i;
+          break;
+        }
+      }
+      const paddedRows = [[], [], ...rows.slice(startIdx)];
+      processRows(paddedRows);
+      statusEl.innerText = `Live Synced via JSONP (${currentProduct}) • ${allData.length} Territories • ${new Date().toLocaleTimeString()}`;
+    };
+
+    const script = document.createElement("script");
+    script.id = "gviz-script";
+    script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${cbName}&sheet=${encodeURIComponent(currentProduct)}`;
+    script.onerror = () => {
+      statusEl.innerText = "Offline or blocked. Click 'Upload Local CSV' on the left to load your file.";
+    };
+    document.body.appendChild(script);
+  }
+
+  function handleLocalCSV(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const rows = parseCSVText(ev.target.result);
+      processRows(rows);
+      document.getElementById("sync-status").innerText = `Loaded Local File: ${file.name} (${allData.length} Territories)`;
+    };
+    reader.readAsText(file);
+  }
+
+  function switchTab(tab) {
+    document.getElementById("tab-sales").classList.toggle("hidden", tab !== "sales");
+    document.getElementById("tab-nd").classList.toggle("hidden", tab !== "nd");
+    document.getElementById("nav-sales").classList.toggle("active", tab === "sales");
+    document.getElementById("nav-nd").classList.toggle("active", tab === "nd");
+    document.getElementById("page-title").innerText = tab === "sales" ? "Sales Performance Overview" : "Numeric Distribution (ND %) Report";
+  }
+
+  function switchProduct(prod) {
+    currentProduct = prod;
+    document.getElementById("active-badge").innerText = prod;
+    document.getElementById("prod-CSD").classList.toggle("active", prod === "CSD");
+    document.getElementById("prod-Water").classList.toggle("active", prod === "Water");
+    syncGoogleSheet();
+  }
+
+  function toggleDropdown(type) {
+    ["month", "wing", "region", "territory"].forEach(t => {
+      const el = document.getElementById("menu-" + t);
+      if (t === type) el.classList.toggle("open");
+      else el.classList.remove("open");
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".dropdown")) {
+      document.querySelectorAll(".drop-menu").forEach(m => m.classList.remove("open"));
+    }
+  });
+
+  function initFilters() {
+    selMonths = new Set([0,1,2,3,4,5,6,7,8,9,10,11]);
+    selWings = new Set(allData.map(d => d.wing));
+    selRegions = new Set(allData.map(d => d.region));
+    selTerritories = new Set(allData.map(d => d.territory));
+    buildFilterMenus();
+  }
+
+  function buildFilterMenus() {
+    renderCheckboxMenu("month", MONTHS.map((m, i) => ({ val: i, label: m })), selMonths, (val) => {
+      selMonths.has(val) ? selMonths.delete(val) : selMonths.add(val);
+      renderAll();
+    }, () => { selMonths = new Set([0,1,2,3,4,5,6,7,8,9,10,11]); buildFilterMenus(); renderAll(); },
+       () => { selMonths.clear(); buildFilterMenus(); renderAll(); });
+
+    const wings = [...new Set(allData.map(d => d.wing))].sort();
+    renderCheckboxMenu("wing", wings.map(w => ({ val: w, label: w })), selWings, (val) => {
+      selWings.has(val) ? selWings.delete(val) : selWings.add(val);
+      cascadeFromWing();
+    }, () => { selWings = new Set(wings); cascadeFromWing(); },
+       () => { selWings.clear(); cascadeFromWing(); });
+
+    const availRegions = [...new Set(allData.filter(d => selWings.has(d.wing)).map(d => d.region))].sort();
+    renderCheckboxMenu("region", availRegions.map(r => ({ val: r, label: r })), selRegions, (val) => {
+      selRegions.has(val) ? selRegions.delete(val) : selRegions.add(val);
+      cascadeFromRegion();
+    }, () => { selRegions = new Set(availRegions); cascadeFromRegion(); },
+       () => { selRegions.clear(); cascadeFromRegion(); });
+
+    const availTerrs = [...new Set(allData.filter(d => selWings.has(d.wing) && selRegions.has(d.region)).map(d => d.territory))].sort();
+    renderCheckboxMenu("territory", availTerrs.map(t => ({ val: t, label: t })), selTerritories, (val) => {
+      selTerritories.has(val) ? selTerritories.delete(val) : selTerritories.add(val);
+      updateFilterLabels();
+      renderAll();
+    }, () => { selTerritories = new Set(availTerrs); buildFilterMenus(); renderAll(); },
+       () => { selTerritories.clear(); buildFilterMenus(); renderAll(); });
+
+    updateFilterLabels();
+  }
+
+  function cascadeFromWing() {
+    const availRegions = [...new Set(allData.filter(d => selWings.has(d.wing)).map(d => d.region))];
+    selRegions = new Set(availRegions);
+    cascadeFromRegion();
+  }
+
+  function cascadeFromRegion() {
+    const availTerrs = [...new Set(allData.filter(d => selWings.has(d.wing) && selRegions.has(d.region)).map(d => d.territory))];
+    selTerritories = new Set(availTerrs);
+    buildFilterMenus();
+    renderAll();
+  }
+
+  function renderCheckboxMenu(type, items, selectedSet, onToggle, onAll, onNone) {
+    const menu = document.getElementById("menu-" + type);
+    menu.innerHTML = `
+      <div class="drop-actions">
+        <button type="button" id="all-${type}" style="color:#4f46e5;">Select All</button>
+        <button type="button" id="none-${type}" style="color:#e11d48;">Clear</button>
+      </div>
+      ${items.map(it => `
+        <label class="drop-item">
+          <input type="checkbox" value="${it.val}" ${selectedSet.has(it.val) ? "checked" : ""} />
+          <span>${it.label}</span>
+        </label>
+      `).join("")}
+    `;
+    menu.querySelector(`#all-${type}`).onclick = onAll;
+    menu.querySelector(`#none-${type}`).onclick = onNone;
+    menu.querySelectorAll("input[type='checkbox']").forEach(cb => {
+      cb.onchange = () => {
+        const val = type === "month" ? parseInt(cb.value) : cb.value;
+        onToggle(val);
+        updateFilterLabels();
+      };
+    });
+  }
+
+  function updateFilterLabels() {
+    document.getElementById("label-month").innerText = selMonths.size === 12 ? "Month: All (12)" : `Month: ${selMonths.size} sel`;
+    const totalWings = new Set(allData.map(d => d.wing)).size;
+    document.getElementById("label-wing").innerText = selWings.size === totalWings ? `Wing: All (${totalWings})` : `Wing: ${selWings.size} sel`;
+    document.getElementById("label-region").innerText = `Region: ${selRegions.size} sel`;
+    document.getElementById("label-territory").innerText = `TM / Terr: ${selTerritories.size} sel`;
+  }
+
+  function resetAllFilters() {
+    initFilters();
+    document.getElementById("search-sales").value = "";
+    document.getElementById("search-nd").value = "";
+    renderAll();
+  }
+
+  function pill(pct) {
+    const cls = pct >= 100 ? "pill-green" : pct >= 80 ? "pill-amber" : "pill-red";
+    return `<span class="pill ${cls}">${pct.toFixed(1)}%</span>`;
+  }
+
+  // Native SVG Grouped Bar Chart
+  function drawBarSVG(containerId, labels, s1, s2, c1, c2) {
+    const maxVal = Math.max(...s1, ...s2, 1);
+    const w = 680, h = 220, padL = 48, padB = 26, padT = 10, chartW = w - padL - 10, chartH = h - padB - padT;
+    const step = chartW / labels.length;
+    const barW = step * 0.32;
+
+    let bars = "";
+    for (let i = 0; i < labels.length; i++) {
+      const x = padL + i * step + step * 0.14;
+      const h1 = (s1[i] / maxVal) * chartH;
+      const h2 = (s2[i] / maxVal) * chartH;
+      bars += `<rect x="${x}" y="${padT + chartH - h1}" width="${barW}" height="${h1}" fill="${c1}" rx="3"><title>${labels[i]}: ${fmt(s1[i])}</title></rect>`;
+      bars += `<rect x="${x + barW + 3}" y="${padT + chartH - h2}" width="${barW}" height="${h2}" fill="${c2}" rx="3"><title>${labels[i]}: ${fmt(s2[i])}</title></rect>`;
+      bars += `<text x="${x + barW}" y="${h - 8}" font-size="10" fill="#64748b" text-anchor="middle">${labels[i]}</text>`;
+    }
+    const midVal = Math.round(maxVal / 2);
+    document.getElementById(containerId).innerHTML = `
+      <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:220px;">
+        <line x1="${padL}" y1="${padT + chartH}" x2="${w - 10}" y2="${padT + chartH}" stroke="#e2e8f0" />
+        <line x1="${padL}" y1="${padT + chartH/2}" x2="${w - 10}" y2="${padT + chartH/2}" stroke="#f1f5f9" stroke-dasharray="3,3" />
+        <text x="${padL - 6}" y="${padT + 10}" font-size="9" fill="#94a3b8" text-anchor="end">${fmt(maxVal)}</text>
+        <text x="${padL - 6}" y="${padT + chartH/2 + 3}" font-size="9" fill="#94a3b8" text-anchor="end">${fmt(midVal)}</text>
+        <text x="${padL - 6}" y="${padT + chartH}" font-size="9" fill="#94a3b8" text-anchor="end">0</text>
+        ${bars}
+      </svg>`;
+  }
+
+  // Native SVG Dual Line Trend Chart
+  function drawLineSVG(containerId, labels, s1, s2, c1, c2) {
+    const maxVal = Math.max(...s1, ...s2, 1);
+    const w = 540, h = 210, padL = 48, padB = 26, padT = 12, chartW = w - padL - 15, chartH = h - padB - padT;
+    const step = chartW / (labels.length - 1);
+
+    const pts1 = s1.map((v, i) => `${padL + i * step},${padT + chartH - (v / maxVal) * chartH}`).join(" ");
+    const pts2 = s2.map((v, i) => `${padL + i * step},${padT + chartH - (v / maxVal) * chartH}`).join(" ");
+
+    let dots = "";
+    labels.forEach((lbl, i) => {
+      const cx = padL + i * step;
+      const cy1 = padT + chartH - (s1[i] / maxVal) * chartH;
+      const cy2 = padT + chartH - (s2[i] / maxVal) * chartH;
+      dots += `<circle cx="${cx}" cy="${cy1}" r="3.5" fill="${c1}"><title>${lbl}: ${fmt(s1[i])}</title></circle>`;
+      dots += `<circle cx="${cx}" cy="${cy2}" r="4" fill="${c2}"><title>${lbl}: ${fmt(s2[i])}</title></circle>`;
+      dots += `<text x="${cx}" y="${h - 8}" font-size="10" fill="#64748b" text-anchor="middle">${lbl}</text>`;
+    });
+
+    document.getElementById(containerId).innerHTML = `
+      <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:210px;">
+        <line x1="${padL}" y1="${padT + chartH}" x2="${w - 15}" y2="${padT + chartH}" stroke="#e2e8f0" />
+        <text x="${padL - 6}" y="${padT + 10}" font-size="9" fill="#94a3b8" text-anchor="end">${fmt(maxVal)}</text>
+        <text x="${padL - 6}" y="${padT + chartH}" font-size="9" fill="#94a3b8" text-anchor="end">0</text>
+        <polyline fill="none" stroke="${c1}" stroke-width="2" stroke-dasharray="4,4" points="${pts1}" />
+        <polyline fill="none" stroke="${c2}" stroke-width="2.5" points="${pts2}" />
+        ${dots}
+      </svg>`;
+  }
+
+  function renderHBars(containerId, items, color, isPct = false) {
+    const maxVal = isPct ? 100 : Math.max(...items.map(i => i.val), 1);
+    document.getElementById(containerId).innerHTML = items.map(it => `
+      <div class="hbar-row">
+        <div class="hbar-label" title="${it.label}">${it.label}</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:${Math.min(100, (it.val / maxVal) * 100)}%; background:${color};"></div></div>
+        <div class="hbar-val">${isPct ? it.val.toFixed(1) + "%" : fmt(it.val)}</div>
+      </div>
+    `).join("");
+  }
+
+  function renderAll() {
+    const filtered = allData.filter(d => selWings.has(d.wing) && selRegions.has(d.region) && selTerritories.has(d.territory));
+
+    document.getElementById("kpi-wings").innerText = new Set(filtered.map(d => d.wing)).size;
+    document.getElementById("kpi-regions").innerText = new Set(filtered.map(d => d.region)).size;
+    const uTMs = filtered.length;
+    document.getElementById("kpi-tms").innerText = uTMs;
+
+    let totTarget = 0, totPri25 = 0, totPri26 = 0, totSec25 = 0, totSec26 = 0, totReg = 0, totCov = 0;
+    const mTarget = Array(12).fill(0), mPri25 = Array(12).fill(0), mPri26 = Array(12).fill(0), mSec25 = Array(12).fill(0), mSec26 = Array(12).fill(0);
+    const mReg = Array(12).fill(0), mCov = Array(12).fill(0);
+    const wingSales = {}, wingND = {};
+    const terrList = [];
+
+    filtered.forEach(d => {
+      let t = 0, p25 = 0, p26 = 0, s25 = 0, s26 = 0, rSum = 0, cSum = 0, cnt = 0;
+      selMonths.forEach(m => {
+        t += d.target[m]; p25 += d.pri25[m]; p26 += d.pri26[m]; s25 += d.sec25[m]; s26 += d.sec26[m];
+        mTarget[m] += d.target[m]; mPri25[m] += d.pri25[m]; mPri26[m] += d.pri26[m];
+        mSec25[m] += d.sec25[m]; mSec26[m] += d.sec26[m];
+        mReg[m] += d.reg[m]; mCov[m] += d.cov[m];
+        if (d.reg[m] > 0) { rSum += d.reg[m]; cSum += d.cov[m]; cnt++; }
+      });
+
+      const avgReg = cnt > 0 ? rSum / cnt : 0;
+      const avgCov = cnt > 0 ? cSum / cnt : 0;
+      totTarget += t; totPri25 += p25; totPri26 += p26; totSec25 += s25; totSec26 += s26;
+      totReg += avgReg; totCov += avgCov;
+
+      wingSales[d.wing] = (wingSales[d.wing] || 0) + p26;
+      if (!wingND[d.wing]) wingND[d.wing] = { reg: 0, cov: 0 };
+      wingND[d.wing].reg += avgReg;
+      wingND[d.wing].cov += avgCov;
+
+      terrList.push({
+        ...d, t, p25, p26, s25, s26, avgReg, avgCov,
+        ach: t > 0 ? (p26 / t) * 100 : 0,
+        yoy: p25 > 0 ? ((p26 - p25) / p25) * 100 : 0,
+        nd: avgReg > 0 ? (avgCov / avgReg) * 100 : 0
+      });
+    });
+
+    const yoyPct = totPri25 > 0 ? ((totPri26 - totPri25) / totPri25) * 100 : 0;
+    document.getElementById("kpi-yoy").innerText = (yoyPct >= 0 ? "+" : "") + yoyPct.toFixed(1) + "%";
+    document.getElementById("kpi-sec-ratio").innerText = (totPri26 > 0 ? (totSec26 / totPri26) * 100 : 0).toFixed(1) + "%";
+    document.getElementById("kpi-avg-tm").innerText = fmt(uTMs > 0 ? totPri26 / uTMs : 0);
+
+    document.getElementById("s-target").innerText = fmt(totTarget);
+    document.getElementById("s-pri26").innerText = fmt(totPri26);
+    document.getElementById("s-ach").innerText = (totTarget > 0 ? (totPri26 / totTarget) * 100 : 0).toFixed(1) + "%";
+    document.getElementById("s-gap").innerText = fmt(totPri26 - totTarget);
+    document.getElementById("s-pri25").innerText = fmt(totPri25);
+    document.getElementById("s-sec26").innerText = fmt(totSec26);
+
+    const overallND = totReg > 0 ? (totCov / totReg) * 100 : 0;
+    document.getElementById("nd-reg").innerText = fmt(totReg);
+    document.getElementById("nd-cov").innerText = fmt(totCov);
+    document.getElementById("nd-pct").innerText = overallND.toFixed(1) + "%";
+    document.getElementById("nd-gap").innerText = fmt(Math.max(0, totReg - totCov));
+
+    // Charts
+    drawBarSVG("svg-target-pri", MONTHS, mTarget, mPri26, "#cbd5e1", "#4f46e5");
+    drawLineSVG("svg-yoy-trend", MONTHS, mPri25, mPri26, "#94a3b8", "#10b981");
+    drawLineSVG("svg-sec-trend", MONTHS, mSec25, mSec26, "#fbbf24", "#0284c7");
+    drawBarSVG("svg-nd-monthly", MONTHS, mReg, mCov, "#cbd5e1", "#10b981");
+
+    const maxF = Math.max(totTarget, totPri26, totSec26, 1);
+    document.getElementById("box-funnel").innerHTML = [
+      { label: "Target 2026", val: totTarget, color: "#64748b" },
+      { label: "Primary 2026", val: totPri26, color: "#4f46e5" },
+      { label: "Secondary 2026", val: totSec26, color: "#0284c7" }
+    ].map(f => `
+      <div class="funnel-row">
+        <div class="funnel-meta"><span>${f.label}</span><span>${fmt(f.val)} Ctn</span></div>
+        <div class="funnel-track"><div class="funnel-fill" style="width:${(f.val / maxF) * 100}%; background:${f.color};"></div></div>
+      </div>
+    `).join("");
+
+    renderHBars("box-wing-share", Object.entries(wingSales).map(([label, val]) => ({ label, val })).sort((a, b) => b.val - a.val), "#4f46e5");
+    renderHBars("box-top-tm", [...terrList].sort((a, b) => b.p26 - a.p26).slice(0, 10).map(d => ({ label: d.territory, val: d.p26 })), "#10b981");
+    renderHBars("box-nd-wing", Object.keys(wingND).sort().map(w => ({ label: w, val: wingND[w].reg > 0 ? (wingND[w].cov / wingND[w].reg) * 100 : 0 })), "#0284c7", true);
+    renderHBars("box-nd-bottom", [...terrList].filter(d => d.avgReg > 0).sort((a, b) => a.nd - b.nd).slice(0, 10).map(d => ({ label: d.territory, val: d.nd })), "#e11d48", true);
+
+    // Tables
+    const qSales = document.getElementById("search-sales").value.toLowerCase();
+    document.getElementById("tbody-sales").innerHTML = terrList
+      .filter(d => `${d.wing} ${d.region} ${d.territory}`.toLowerCase().includes(qSales))
+      .map(d => `
+        <tr>
+          <td>${d.wing}</td><td>${d.region}</td><td><b>${d.territory}</b></td>
+          <td class="num">${fmt(d.t)}</td><td class="num">${fmt(d.p25)}</td><td class="num c-indigo"><b>${fmt(d.p26)}</b></td>
+          <td class="num">${pill(d.ach)}</td><td class="num">${d.yoy.toFixed(1)}%</td>
+          <td class="num">${fmt(d.s25)}</td><td class="num">${fmt(d.s26)}</td>
+        </tr>
+      `).join("");
+
+    const qND = document.getElementById("search-nd").value.toLowerCase();
+    document.getElementById("tbody-nd").innerHTML = terrList
+      .filter(d => `${d.wing} ${d.region} ${d.territory}`.toLowerCase().includes(qND))
+      .sort((a, b) => a.nd - b.nd)
+      .map(d => `
+        <tr>
+          <td>${d.wing}</td><td>${d.region}</td><td><b>${d.territory}</b></td>
+          <td class="num">${fmt(d.avgReg)}</td><td class="num c-emerald"><b>${fmt(d.avgCov)}</b></td>
+          <td class="num c-amber">${fmt(Math.max(0, d.avgReg - d.avgCov))}</td><td class="num">${pill(d.nd)}</td>
+        </tr>
+      `).join("");
+  }
+
+  function exportFilteredCSV() {
+    const filtered = allData.filter(d => selWings.has(d.wing) && selRegions.has(d.region) && selTerritories.has(d.territory));
+    const rows = [["Wing", "Region", "Territory", "Target_26", "Pri_25", "Pri_26", "Sec_25", "Sec_26", "Avg_Register", "Avg_Covered", "ND_Pct"]];
+    filtered.forEach(d => {
+      let t=0, p25=0, p26=0, s25=0, s26=0, rSum=0, cSum=0, cnt=0;
+      selMonths.forEach(m => {
+        t+=d.target[m]; p25+=d.pri25[m]; p26+=d.pri26[m]; s25+=d.sec25[m]; s26+=d.sec26[m];
+        if (d.reg[m] > 0) { rSum+=d.reg[m]; cSum+=d.cov[m]; cnt++; }
+      });
+      const rAvg = cnt ? rSum/cnt : 0, cAvg = cnt ? cSum/cnt : 0;
+      rows.push([d.wing, d.region, d.territory, t, p25, p26, s25, s26, Math.round(rAvg), Math.round(cAvg), rAvg ? ((cAvg/rAvg)*100).toFixed(2) : 0]);
+    });
+    const csv = rows.map(r => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `PLF_${currentProduct}_Export.csv`;
+    a.click();
+  }
+
+  syncGoogleSheet();
+</script>
+</body>
+</html>
