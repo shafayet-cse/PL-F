@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PL-F Performance Dashboard | MGI</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--brand:#4f46e5;--brand-light:#e0e7ff;--emerald:#10b981;--rose:#e11d48;--sky:#0284c7;--amber:#d97706;--slate:#0f172a;--bg:#f1f5f9}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:#1e293b;display:flex;min-height:100vh;overflow-x:hidden}
+.sidebar{width:250px;background:var(--slate);color:#cbd5e1;display:flex;flex-direction:column;justify-content:space-between;flex-shrink:0;z-index:30}
+.brand{padding:20px;border-bottom:1px solid #1e293b;display:flex;align-items:center;gap:12px}
+.brand-logo{width:40px;height:40px;border-radius:10px;background:var(--brand);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px}
+.brand-title{color:#fff;font-weight:700;font-size:16px}
+.brand-sub{font-size:11px;color:#94a3b8}
+.nav-section{padding:16px;flex:1;overflow-y:auto}
+.nav-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin:16px 0 8px 8px}
+.nav-btn{width:100%;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:8px;border:none;background:transparent;color:#cbd5e1;font-size:13px;font-weight:600;cursor:pointer;text-align:left;margin-bottom:4px;transition:.2s}
+.nav-btn:hover{background:#1e293b;color:#fff}
+.nav-btn.active{background:var(--brand);color:#fff}
+.cat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:0 4px}
+.cat-btn{padding:8px 4px;border-radius:8px;border:none;background:#1e293b;color:#cbd5e1;font-size:11px;font-weight:700;cursor:pointer;transition:.15s}
+.cat-btn.active{background:var(--emerald);color:#fff}
+.sidebar-footer{padding:16px;border-top:1px solid #1e293b;display:flex;flex-direction:column;gap:8px}
+.action-btn{width:100%;padding:9px 12px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-size:12px;font-weight:600;cursor:pointer;text-align:center;transition:.15s}
+.action-btn:hover{background:#334155}
+.action-btn.export{background:rgba(79,70,229,.2);border-color:rgba(79,70,229,.4);color:#a5b4fc}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{background:#fff;border-bottom:1px solid #e2e8f0;padding:14px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:20}
+.page-title{font-size:18px;font-weight:700;color:#0f172a}
+.badge-cat{background:var(--brand-light);color:#4338ca;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;margin-left:8px}
+.sync-text{font-size:12px;color:#64748b;margin-top:2px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dropdown{position:relative}
+.drop-btn{padding:8px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:600;color:#334155;cursor:pointer;display:flex;align-items:center;gap:6px}
+.drop-menu{display:none;position:absolute;right:0;top:38px;width:240px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.12);padding:8px;z-index:50;max-height:300px;overflow-y:auto}
+.drop-menu.open{display:block}
+.drop-actions{display:flex;justify-content:space-between;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid #f1f5f9;font-size:11px;font-weight:700}
+.drop-actions button{background:none;border:none;cursor:pointer;font-weight:700}
+.drop-item{display:flex;align-items:center;gap:8px;padding:6px;border-radius:6px;font-size:12px;cursor:pointer}
+.drop-item:hover{background:#f8fafc}
+.reset-btn{padding:8px 12px;background:#ffe4e6;color:#e11d48;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
+.content{padding:20px 24px;display:flex;flex-direction:column;gap:18px}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.04);transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.06)}
+.kpi-label{font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.03em}
+.kpi-val{font-size:20px;font-weight:800;color:#0f172a;margin-top:6px}
+.kpi-sub{font-size:11px;color:#94a3b8;margin-top:2px}
+.c-indigo{color:var(--brand)}.c-emerald{color:var(--emerald)}.c-rose{color:var(--rose)}.c-sky{color:var(--sky)}.c-amber{color:var(--amber)}
+.charts-2{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.charts-equal{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:1100px){.charts-2,.charts-equal{grid-template-columns:1fr}.sidebar{display:none}}
+.chart-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+.chart-title{font-size:14px;font-weight:700;color:#1e293b}
+.table-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden}
+.table-top{padding:14px 16px;border-bottom:1px solid #e2e8f0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.search-box{padding:7px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;width:220px}
+.table-wrap{overflow:auto;max-height:420px}
+table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
+th{background:#f8fafc;color:#475569;font-weight:700;text-transform:uppercase;font-size:10px;padding:10px 12px;position:sticky;top:0;border-bottom:1px solid #e2e8f0;z-index:5}
+td{padding:9px 12px;border-bottom:1px solid #f1f5f9}
+tr:hover td{background:#f8fafc;cursor:pointer}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{padding:3px 8px;border-radius:999px;font-weight:700;font-size:11px}
+.pill-green{background:#dcfce7;color:#15803d}.pill-amber{background:#fef3c7;color:#b45309}.pill-red{background:#ffe4e6;color:#be123c}
+.hidden{display:none!important}
+.funnel-row{margin-bottom:12px}
+.funnel-meta{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:4px}
+.funnel-track{width:100%;height:24px;background:#f1f5f9;border-radius:8px;overflow:hidden}
+.funnel-fill{height:100%;border-radius:8px;transition:width .5s ease}
+.ai-card{background:linear-gradient(135deg,#eef2ff 0%,#f0fdf4 100%);border:1px solid #c7d2fe;border-radius:12px;padding:18px}
+.ai-title{font-size:14px;font-weight:800;color:#3730a3;margin-bottom:8px}
+.ai-body{font-size:13px;line-height:1.55;color:#334155}
+.badge-track{display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;margin-left:6px}
+.on-track{background:#dcfce7;color:#15803d}.behind{background:#ffe4e6;color:#be123c}
+#loader{position:fixed;inset:0;background:#0f172a;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity .4s}
+#loader.hide{opacity:0;pointer-events:none}
+.spinner{width:48px;height:48px;border:4px solid #334155;border-top-color:var(--brand);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-text{color:#94a3b8;margin-top:16px;font-size:14px;font-weight:600}
+.slide-in{animation:slideIn .35s ease}
+@keyframes slideIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
+.clear-sel{background:#fef3c7;color:#b45309;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;cursor:pointer;border:none;margin-left:8px}
+.subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.subtab{padding:8px 14px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;font-size:12px;font-weight:700;cursor:pointer;color:#475569;transition:.15s}
+.subtab.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+.subtab:hover:not(.active){background:#f8fafc}
+</style>
+</head>
+<body>
+<div id="loader"><div class="spinner"></div><div class="loader-text" id="loader-msg">Syncing live Google Sheets…</div></div>
+
+<aside class="sidebar">
+  <div>
+    <div class="brand">
+      <div class="brand-logo">PL-F</div>
+      <div><div class="brand-title">MGI Analytics</div><div class="brand-sub">PL-F Division</div></div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Reports</div>
+      <button id="nav-sales" class="nav-btn active" onclick="switchTab('sales')">📊 Sales Performance</button>
+      <button id="nav-nd" class="nav-btn" onclick="switchTab('nd')">🏪 ND Coverage</button>
+      <button id="nav-daily" class="nav-btn" onclick="switchTab('daily')">📅 Current Month</button>
+      <div class="nav-label">Category</div>
+      <div class="cat-grid">
+        <button id="prod-CSD" class="cat-btn active" onclick="switchProduct('CSD')">CSD</button>
+        <button id="prod-Water" class="cat-btn" onclick="switchProduct('Water')">Water</button>
+        <button id="prod-Sugar" class="cat-btn" onclick="switchProduct('Sugar')">Sugar</button>
+      </div>
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <button class="action-btn" onclick="syncAll()">↻ Sync Live Sheets</button>
+    <button class="action-btn export" onclick="exportCSV()">⬇ Export CSV</button>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div>
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px">
+        <h1 id="page-title" class="page-title">Sales Performance</h1>
+        <span id="active-badge" class="badge-cat">CSD</span>
+        <button id="clear-sel-btn" class="clear-sel hidden" onclick="clearCrossFilter()">✕ Clear Selection</button>
+      </div>
+      <div id="sync-status" class="sync-text">Ready</div>
+    </div>
+    <div class="filters">
+      <div class="dropdown"><button class="drop-btn" onclick="toggleDrop('month')"><span id="lbl-month">Month: All</span> ▾</button><div class="drop-menu" id="menu-month"></div></div>
+      <div class="dropdown"><button class="drop-btn" onclick="toggleDrop('wing')"><span id="lbl-wing">Wing: All</span> ▾</button><div class="drop-menu" id="menu-wing"></div></div>
+      <div class="dropdown"><button class="drop-btn" onclick="toggleDrop('region')"><span id="lbl-region">Region: All</span> ▾</button><div class="drop-menu" id="menu-region"></div></div>
+      <div class="dropdown"><button class="drop-btn" onclick="toggleDrop('territory')"><span id="lbl-territory">Territory: All</span> ▾</button><div class="drop-menu" id="menu-territory"></div></div>
+      <button class="reset-btn" onclick="resetFilters()">Reset</button>
+    </div>
+  </header>
+
+  <div class="content">
+    <!-- SALES -->
+    <div id="tab-sales" class="slide-in">
+      <div class="kpi-grid">
+        <div class="card"><div class="kpi-label">Active Wings</div><div id="kpi-wings" class="kpi-val">0</div><div class="kpi-sub">Unique</div></div>
+        <div class="card"><div class="kpi-label">Active Regions</div><div id="kpi-regions" class="kpi-val">0</div><div class="kpi-sub">Unique</div></div>
+        <div class="card"><div class="kpi-label">Total TM</div><div id="kpi-tms" class="kpi-val c-indigo">0</div><div class="kpi-sub">Territories</div></div>
+        <div class="card"><div class="kpi-label">YoY Growth</div><div id="kpi-yoy" class="kpi-val c-emerald">0%</div><div class="kpi-sub">Pri 26 vs 25</div></div>
+        <div class="card"><div class="kpi-label">Sec / Pri Ratio</div><div id="kpi-ratio" class="kpi-val c-sky">0%</div><div class="kpi-sub">Secondary Offtake</div></div>
+        <div class="card"><div class="kpi-label">Avg / TM</div><div id="kpi-avg" class="kpi-val">0</div><div class="kpi-sub">Ctn per TM</div></div>
+      </div>
+      <div class="kpi-grid">
+        <div class="card"><div class="kpi-label">Target 2026</div><div id="s-target" class="kpi-val">0</div><div class="kpi-sub">Ctn</div></div>
+        <div class="card"><div class="kpi-label">Primary 2026</div><div id="s-pri26" class="kpi-val c-indigo">0</div><div class="kpi-sub">Ctn</div></div>
+        <div class="card"><div class="kpi-label">Achievement %</div><div id="s-ach" class="kpi-val c-emerald">0%</div><div class="kpi-sub">Pri ÷ Target</div></div>
+        <div class="card"><div class="kpi-label">Target Gap</div><div id="s-gap" class="kpi-val c-rose">0</div><div class="kpi-sub">Surplus / Deficit</div></div>
+        <div class="card"><div class="kpi-label">Primary 2025</div><div id="s-pri25" class="kpi-val">0</div><div class="kpi-sub">Last Year</div></div>
+        <div class="card"><div class="kpi-label">Secondary 2026</div><div id="s-sec26" class="kpi-val c-sky">0</div><div class="kpi-sub">Ctn</div></div>
+      </div>
+      <div class="charts-2">
+        <div class="card"><div class="chart-header"><div class="chart-title">Monthly Target vs Primary 2026</div></div><div style="height:280px"><canvas id="ch-target-pri"></canvas></div></div>
+        <div class="card"><div class="chart-header"><div class="chart-title">Conversion Funnel</div></div><div id="box-funnel" style="padding-top:8px"></div></div>
+      </div>
+      <div class="charts-equal">
+        <div class="card"><div class="chart-header"><div class="chart-title">Primary 25 vs 26</div></div><div style="height:250px"><canvas id="ch-pri-trend"></canvas></div></div>
+        <div class="card"><div class="chart-header"><div class="chart-title">Secondary 25 vs 26</div></div><div style="height:250px"><canvas id="ch-sec-trend"></canvas></div></div>
+      </div>
+      <div class="charts-equal">
+        <div class="card"><div class="chart-header"><div class="chart-title">Wing Share (Pri 26)</div></div><div style="height:250px"><canvas id="ch-wing"></canvas></div></div>
+        <div class="card"><div class="chart-header"><div class="chart-title">Top 10 Territories</div></div><div style="height:250px"><canvas id="ch-top10"></canvas></div></div>
+      </div>
+      <div class="table-card">
+        <div class="table-top"><div class="chart-title">Territory Breakdown</div><input id="search-sales" class="search-box" placeholder="Search…" oninput="renderSales()"/></div>
+        <div class="table-wrap"><table><thead><tr>
+          <th>Wing</th><th>Region</th><th>Territory</th>
+          <th class="num">Target 26</th><th class="num">Pri 25</th><th class="num">Pri 26</th>
+          <th class="num">Ach %</th><th class="num">YoY %</th><th class="num">Sec 26</th>
+        </tr></thead><tbody id="tbody-sales"></tbody></table></div>
+      </div>
+      <div class="ai-card"><div class="ai-title">🤖 AI Summary & Action Plan</div><div class="ai-body" id="ai-sales-body">—</div></div>
+    </div>
+
+    <!-- ND -->
+    <div id="tab-nd" class="hidden">
+      <div class="kpi-grid">
+        <div class="card"><div class="kpi-label">Register Outlets</div><div id="nd-reg" class="kpi-val">0</div><div class="kpi-sub">Avg active months</div></div>
+        <div class="card"><div class="kpi-label">Covered Outlets</div><div id="nd-cov" class="kpi-val c-emerald">0</div><div class="kpi-sub">Avg active months</div></div>
+        <div class="card"><div class="kpi-label">ND %</div><div id="nd-pct" class="kpi-val c-indigo">0%</div><div class="kpi-sub">Covered ÷ Register</div></div>
+        <div class="card"><div class="kpi-label">Uncovered Gap</div><div id="nd-gap" class="kpi-val c-rose">0</div><div class="kpi-sub">Register − Covered</div></div>
+      </div>
+      <div class="charts-equal">
+        <div class="card"><div class="chart-header"><div class="chart-title">Month-wise Register vs Covered</div></div><div style="height:260px"><canvas id="ch-nd-month"></canvas></div></div>
+        <div class="card"><div class="chart-header"><div class="chart-title">ND % by Wing</div></div><div style="height:260px"><canvas id="ch-nd-wing"></canvas></div></div>
+      </div>
+      <div class="card"><div class="chart-header"><div class="chart-title">Bottom 10 Focus Territories</div></div><div style="height:260px"><canvas id="ch-nd-bottom"></canvas></div></div>
+      <div class="table-card">
+        <div class="table-top"><div class="chart-title">Territory ND Detail</div><input id="search-nd" class="search-box" placeholder="Search…" oninput="renderND()"/></div>
+        <div class="table-wrap"><table><thead><tr>
+          <th>Wing</th><th>Region</th><th>Territory</th>
+          <th class="num">Register</th><th class="num">Covered</th><th class="num">Gap</th><th class="num">ND %</th>
+        </tr></thead><tbody id="tbody-nd"></tbody></table></div>
+      </div>
+      <div class="ai-card"><div class="ai-title">🤖 AI Summary & Action Plan</div><div class="ai-body" id="ai-nd-body">—</div></div>
+    </div>
+
+    <!-- CURRENT MONTH -->
+    <div id="tab-daily" class="hidden">
+      <div class="subtabs">
+        <button class="subtab active" id="sub-overview" onclick="switchSub('overview')">Overview & Pacing</button>
+        <button class="subtab" id="sub-product" onclick="switchSub('product')">Product Target vs Ach</button>
+        <button class="subtab" id="sub-terr" onclick="switchSub('terr')">Territory Detail</button>
+        <button class="subtab" id="sub-brand" onclick="switchSub('brand')">Brand / SKU</button>
+      </div>
+
+      <!-- Sub: Overview -->
+      <div id="subpanel-overview">
+        <div class="kpi-grid">
+          <div class="card"><div class="kpi-label">Monthly Target</div><div id="d-target" class="kpi-val">0</div><div class="kpi-sub">Ctn / MT</div></div>
+          <div class="card"><div class="kpi-label">Till Day Target</div><div id="d-till" class="kpi-val">0</div><div class="kpi-sub">Pacing base</div></div>
+          <div class="card"><div class="kpi-label">Primary CM</div><div id="d-pri-cm" class="kpi-val c-indigo">0</div><div class="kpi-sub">Month to date</div></div>
+          <div class="card"><div class="kpi-label">Primary Daily</div><div id="d-pri-d" class="kpi-val">0</div><div class="kpi-sub">Latest day</div></div>
+          <div class="card"><div class="kpi-label">Closing Stock</div><div id="d-stock" class="kpi-val c-amber">0</div><div class="kpi-sub">Units</div></div>
+          <div class="card"><div class="kpi-label">Working Days</div><div id="d-wd" class="kpi-val">22 / 9</div><div class="kpi-sub">Total / Elapsed</div></div>
+        </div>
+        <div class="kpi-grid">
+          <div class="card"><div class="kpi-label">DRR (Current)</div><div id="d-drr" class="kpi-val c-sky">0</div><div class="kpi-sub">Pri CM ÷ Elapsed</div></div>
+          <div class="card"><div class="kpi-label">RRR (Required)</div><div id="d-rrr" class="kpi-val">0</div><div class="kpi-sub">Remaining ÷ Rem days</div></div>
+          <div class="card"><div class="kpi-label">Run Rate Gap</div><div id="d-gap" class="kpi-val">0</div><div class="kpi-sub"><span id="d-badge" class="badge-track">—</span></div></div>
+          <div class="card"><div class="kpi-label">Pacing Index</div><div id="d-pace" class="kpi-val c-emerald">0%</div><div class="kpi-sub">CM ÷ Till Day Trgt</div></div>
+          <div class="card"><div class="kpi-label">Projected Landing</div><div id="d-land" class="kpi-val">0</div><div class="kpi-sub">DRR × Total WD</div></div>
+          <div class="card"><div class="kpi-label">Landing %</div><div id="d-land-pct" class="kpi-val">0%</div><div class="kpi-sub">vs Monthly Target</div></div>
+          <div class="card"><div class="kpi-label">Stock Cover Days</div><div id="d-cover" class="kpi-val">0</div><div class="kpi-sub">Stock ÷ DRR</div></div>
+          <div class="card"><div class="kpi-label">Delivery Fill %</div><div id="d-fill" class="kpi-val c-sky">0%</div><div class="kpi-sub">Deliv CM ÷ Pri CM</div></div>
+        </div>
+        <div class="charts-equal">
+          <div class="card"><div class="chart-header"><div class="chart-title">Date-wise Daily Sales</div></div><div style="height:260px"><canvas id="ch-daily-trend"></canvas></div></div>
+          <div class="card"><div class="chart-header"><div class="chart-title">Pacing: Target vs Ach vs Landing</div></div><div style="height:260px"><canvas id="ch-pace-bar"></canvas></div></div>
+        </div>
+      </div>
+
+      <!-- Sub: Product Target vs Ach -->
+      <div id="subpanel-product" class="hidden">
+        <div class="kpi-grid" id="prod-kpi-row"></div>
+        <div class="charts-equal">
+          <div class="card"><div class="chart-header"><div class="chart-title">Product-wise Target vs Primary CM</div></div><div style="height:280px"><canvas id="ch-prod-tgt"></canvas></div></div>
+          <div class="card"><div class="chart-header"><div class="chart-title">Product-wise Achievement %</div></div><div style="height:280px"><canvas id="ch-prod-ach"></canvas></div></div>
+        </div>
+        <div class="card"><div class="chart-header"><div class="chart-title">Product Comparison (All Metrics)</div></div><div style="height:300px"><canvas id="ch-prod-compare"></canvas></div></div>
+        <div class="table-card" style="margin-top:16px">
+          <div class="table-top"><div class="chart-title">Product Summary</div></div>
+          <div class="table-wrap"><table><thead><tr>
+            <th>Product</th><th class="num">Target</th><th class="num">Till Day</th><th class="num">Pri CM</th>
+            <th class="num">Ach %</th><th class="num">DRR</th><th class="num">RRR</th><th class="num">Proj Land</th><th class="num">Stock</th><th class="num">Fill %</th>
+          </tr></thead><tbody id="tbody-prod"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- Sub: Territory Detail -->
+      <div id="subpanel-terr" class="hidden">
+        <div class="table-card">
+          <div class="table-top"><div class="chart-title">Territory Daily / Landing / Stock</div><input id="search-daily" class="search-box" placeholder="Search…" oninput="renderDaily()"/></div>
+          <div class="table-wrap"><table><thead><tr>
+            <th>Wing</th><th>Region</th><th>Territory</th>
+            <th class="num">Target</th><th class="num">Till Day</th><th class="num">Pri CM</th>
+            <th class="num">Ach %</th><th class="num">Stock</th><th class="num">DRR</th><th class="num">Proj Land</th>
+          </tr></thead><tbody id="tbody-daily"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- Sub: Brand / SKU -->
+      <div id="subpanel-brand" class="hidden">
+        <div class="charts-equal">
+          <div class="card"><div class="chart-header"><div class="chart-title">Top Brands</div></div><div style="height:280px"><canvas id="ch-brand"></canvas></div></div>
+          <div class="card"><div class="chart-header"><div class="chart-title">Top SKUs</div></div><div style="height:280px"><canvas id="ch-sku"></canvas></div></div>
+        </div>
+        <div class="table-card" style="margin-top:16px">
+          <div class="table-top"><div class="chart-title">Brand / SKU Breakdown</div></div>
+          <div class="table-wrap"><table><thead><tr>
+            <th>Brand</th><th>SKU</th><th class="num">Sales</th><th class="num">Share %</th>
+          </tr></thead><tbody id="tbody-brand"></tbody></table></div>
+        </div>
+      </div>
+
+      <div class="ai-card" style="margin-top:8px"><div class="ai-title">🤖 AI Summary & Action Plan</div><div class="ai-body" id="ai-daily-body">—</div></div>
+    </div>
+  </div>
+</main>
+
+<script>
+Chart.register(ChartDataLabels);
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const SHEET_A="1V_My1msfNFvYOitUTKJ7Fc4w_LxNePbf";
+const SHEET_B="1RucBE3D7pdpWnMlHFYfSvsEz3Rw1fUjI";
+const PRODUCTS=["CSD","Water","Sugar"];
+
+let currentProduct="CSD", currentTab="sales", currentSub="overview";
+let allYTD={CSD:[],Water:[]};
+let dailyMain=[], dailyRaw=[];
+let workDays={total:22,elapsed:9,latest:10};
+let selMonths=new Set([0,1,2,3,4,5,6,7,8,9,10,11]);
+let selWings=new Set(), selRegions=new Set(), selTerritories=new Set();
+let crossFilter=null, charts={};
+
+function fmt(n){return Math.round(n||0).toLocaleString("en-IN")}
+function num(v){if(v==null||v==="")return 0;const n=parseFloat(String(v).replace(/[",]/g,"").trim());return isNaN(n)?0:n}
+function shortLbl(v){const n=Math.round(v||0);if(Math.abs(n)>=1e6)return(n/1e6).toFixed(1)+"M";if(Math.abs(n)>=1e3)return(n/1e3).toFixed(1)+"K";return String(n)}
+
+function proxyURL(url){
+  return "https://api.allorigins.win/raw?url="+encodeURIComponent(url);
+}
+function csvURL(id,sheet){
+  return `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheet)}`;
+}
+
+async function fetchCSV(url){
+  // try proxy first, then direct
+  const attempts=[proxyURL(url), url];
+  for(const u of attempts){
+    try{
+      const res=await fetch(u,{cache:"no-store"});
+      if(!res.ok) continue;
+      const text=await res.text();
+      if(!text||text.trim().startsWith("<")||text.includes("Internal Server Error")) continue;
+      return parseCSV(text);
+    }catch(e){console.warn("fetch fail",u,e)}
+  }
+  return null;
+}
+
+function parseCSV(text){
+  const rows=[];let i=0,field="",row=[],inQ=false;
+  while(i<text.length){
+    const c=text[i];
+    if(inQ){
+      if(c==='"'&&text[i+1]==='"'){field+='"';i++}
+      else if(c==='"')inQ=false;
+      else field+=c;
+    }else{
+      if(c==='"')inQ=true;
+      else if(c===','){row.push(field);field=""}
+      else if(c==='\n'||c==='\r'){
+        if(c==='\r'&&text[i+1]==='\n')i++;
+        row.push(field);if(row.some(x=>x!==""))rows.push(row);
+        row=[];field="";
+      }else field+=c;
+    }
+    i++;
+  }
+  if(field||row.length){row.push(field);if(row.some(x=>x!==""))rows.push(row)}
+  return rows;
+}
+
+function parseYTD(rows,product){
+  const out=[];
+  // Row0 headers, Row1 months, data from Row2
+  for(let r=2;r<(rows||[]).length;r++){
+    const row=rows[r];
+    if(!row||row.length<20)continue;
+    // Find wing col
+    let wi=1;
+    if(String(row[0]||"").includes("_W"))wi=0;
+    else if(String(row[1]||"").includes("_W"))wi=1;
+    else if(String(row[2]||"").includes("_W"))wi=2;
+    const wing=String(row[wi]||"").trim();
+    const region=String(row[wi+1]||"").trim();
+    const territory=String(row[wi+2]||"").trim();
+    if(!wing||!territory||wing==="Wing"||wing==="SL")continue;
+    const base=wi+3;
+    const target=[],pri25=[],pri26=[],sec25=[],sec26=[],reg=[],cov=[];
+    for(let m=0;m<12;m++){
+      target.push(num(row[base+m]));
+      pri25.push(num(row[base+12+m]));
+      pri26.push(num(row[base+24+m]));
+      sec25.push(num(row[base+36+m]));
+      sec26.push(num(row[base+48+m]));
+      reg.push(num(row[base+60+m]));
+      cov.push(num(row[base+72+m]));
+    }
+    out.push({wing,region,territory,target,pri25,pri26,sec25,sec26,reg,cov,product});
+  }
+  return out;
+}
+
+function parseDailyMain(rows){
+  if(!rows||rows.length<2)return{meta:{total:22,elapsed:9,latest:10},data:[]};
+  // Find working days from first row(s)
+  let total=22,elapsed=9,latest=10;
+  for(let r=0;r<Math.min(3,rows.length);r++){
+    const vals=rows[r].map(num).filter(x=>x>0&&x<=31);
+    if(vals.length>=2){total=vals[0]||22;elapsed=vals[1]||9;latest=vals[2]||elapsed}
+  }
+  // Find header row with Wing
+  let start=3;
+  for(let r=0;r<Math.min(8,rows.length);r++){
+    const line=(rows[r]||[]).join(" ").toLowerCase();
+    if(line.includes("wing")&&line.includes("region")){start=r+1;break}
+  }
+  const data=[];
+  for(let r=start;r<rows.length;r++){
+    const row=rows[r];
+    if(!row||!row[0])continue;
+    const wing=String(row[0]).trim();
+    const region=String(row[1]||"").trim();
+    const territory=String(row[2]||"").trim();
+    if(!wing||wing.toLowerCase()==="wing"||!territory)continue;
+    // 3 blocks of 10 metrics
+    const blocks={
+      CSD:row.slice(3,13).map(num),
+      Water:row.slice(13,23).map(num),
+      Sugar:row.slice(23,33).map(num)
+    };
+    data.push({wing,region,territory,blocks});
+  }
+  return{meta:{total,elapsed,latest},data};
+}
+
+function parseDailyRaw(rows){
+  const out=[];
+  for(let r=1;r<(rows||[]).length;r++){
+    const row=rows[r];
+    if(!row||row.length<9)continue;
+    const product=String(row[4]||"").trim();
+    if(!PRODUCTS.includes(product))continue;
+    out.push({
+      wing:String(row[1]||"").trim(),
+      region:String(row[2]||"").trim(),
+      territory:String(row[3]||"").trim(),
+      product,
+      brand:String(row[5]||"").trim(),
+      sku:String(row[6]||"").trim(),
+      day:num(row[7]),
+      sales:num(row[8])
+    });
+  }
+  return out;
+}
+
+async function syncAll(){
+  document.getElementById("loader").classList.remove("hide");
+  document.getElementById("loader-msg").textContent="Fetching via CORS proxy…";
+  document.getElementById("sync-status").textContent="Syncing…";
+  try{
+    const [csdRows,waterRows,mainRows,rawRows]=await Promise.all([
+      fetchCSV(csvURL(SHEET_A,"CSD")),
+      fetchCSV(csvURL(SHEET_A,"Water")),
+      fetchCSV(csvURL(SHEET_B,"Main")),
+      fetchCSV(csvURL(SHEET_B,"Raw"))
+    ]);
+    if(csdRows) allYTD.CSD=parseYTD(csdRows,"CSD");
+    if(waterRows) allYTD.Water=parseYTD(waterRows,"Water");
+    if(mainRows){
+      const p=parseDailyMain(mainRows);
+      workDays=p.meta;
+      dailyMain=p.data;
+    }
+    if(rawRows) dailyRaw=parseDailyRaw(rawRows);
+
+    const ok=allYTD.CSD.length||allYTD.Water.length||dailyMain.length;
+    if(!ok){
+      document.getElementById("sync-status").textContent="⚠️ Could not load sheets. Using demo structure.";
+      seedDemo();
+    }else{
+      document.getElementById("sync-status").textContent=`Synced • CSD:${allYTD.CSD.length} • Water:${allYTD.Water.length} • Daily TM:${dailyMain.length} • WD ${workDays.total}/${workDays.elapsed}`;
+    }
+    initFilters();
+    renderAll();
+  }catch(e){
+    document.getElementById("sync-status").textContent="Error: "+e.message;
+    seedDemo(); initFilters(); renderAll();
+  }
+  setTimeout(()=>document.getElementById("loader").classList.add("hide"),350);
+}
+
+function seedDemo(){
+  const wings=["Chattogram_W","Cumilla_W","Dhaka East_W","Dhaka West_W","Dhaka North_W","Sylhet_W","Rajshahi_W","Khulna_W"];
+  allYTD.CSD=[];
+  wings.forEach((w,wi)=>{
+    for(let i=0;i<10;i++){
+      const t=Array(12).fill(0).map(()=>Math.round(4000+Math.random()*9000));
+      const p26=t.map(v=>Math.round(v*(.55+Math.random()*.5)));
+      const p25=t.map(v=>Math.round(v*(.45+Math.random()*.4)));
+      const s26=p26.map(v=>Math.round(v*.82));
+      const s25=p25.map(v=>Math.round(v*.78));
+      const reg=Array(12).fill(0).map(()=>Math.round(1600+Math.random()*900));
+      const cov=reg.map(v=>Math.round(v*(.65+Math.random()*.3)));
+      allYTD.CSD.push({wing:w,region:w.replace("_W","_R")+(i%3),territory:`TM_${wi}_${i}`,target:t,pri25:p25,pri26:p26,sec25:s25,sec26:s26,reg,cov,product:"CSD"});
+    }
+  });
+  allYTD.Water=JSON.parse(JSON.stringify(allYTD.CSD)).map(d=>({...d,product:"Water"}));
+  dailyMain=allYTD.CSD.slice(0,50).map(d=>({
+    wing:d.wing,region:d.region,territory:d.territory,
+    blocks:{
+      CSD:[9000,3700,410,3400,390,3000,360,2900,70,1600],
+      Water:[5500,2300,260,2100,240,1900,210,1700,65,950],
+      Sugar:[140,58,7,50,6,44,5,40,62,28]
+    }
+  }));
+  dailyRaw=[];
+  for(let day=1;day<=9;day++){
+    dailyRaw.push({wing:"Chattogram_W",region:"Agrabad_R",territory:"TM_0_0",product:"CSD",brand:"BrandA",sku:"SKU-01",day,sales:280+day*25});
+    dailyRaw.push({wing:"Cumilla_W",region:"Cumilla_R",territory:"TM_1_0",product:"Water",brand:"BrandB",sku:"SKU-02",day,sales:180+day*18});
+    dailyRaw.push({wing:"Dhaka East_W",region:"Khilgaon_R",territory:"TM_2_0",product:"Sugar",brand:"BrandC",sku:"SKU-03",day,sales:8+day});
+  }
+}
+
+function getYTD(){return currentProduct==="Sugar"?allYTD.CSD:(allYTD[currentProduct]||[])}
+function sumMonths(arr){let s=0;selMonths.forEach(m=>s+=arr[m]||0);return s}
+function destroyChart(id){if(charts[id]){charts[id].destroy();delete charts[id]}}
+
+const dlPlugin={
+  datalabels:{
+    color:"#334155",
+    font:{size:9,weight:"600"},
+    formatter:(v)=>shortLbl(v),
+    anchor:"end",
+    align:"top",
+    clamp:true,
+    display:ctx=>{
+      const ds=ctx.dataset.data;
+      const max=Math.max(...ds.map(x=>+x||0),1);
+      return (ctx.dataset.data[ctx.dataIndex]||0)>max*0.08;
+    }
+  }
+};
+
+function initFilters(){
+  const data=getYTD();
+  selMonths=new Set([0,1,2,3,4,5,6,7,8,9,10,11]);
+  selWings=new Set(data.map(d=>d.wing));
+  selRegions=new Set(data.map(d=>d.region));
+  selTerritories=new Set(data.map(d=>d.territory));
+  // also include daily wings
+  dailyMain.forEach(d=>{selWings.add(d.wing);selRegions.add(d.region);selTerritories.add(d.territory)});
+  buildMenus();
+}
+
+function buildMenus(){
+  const data=getYTD();
+  renderMenu("month",MONTHS.map((m,i)=>({val:i,label:m})),selMonths,v=>{
+    if(selMonths.has(v))selMonths.delete(v);else selMonths.add(v);
+    updateLabels();renderAll();
+  },()=>{selMonths=new Set([0,1,2,3,4,5,6,7,8,9,10,11]);buildMenus();renderAll()},()=>{selMonths.clear();buildMenus();renderAll()});
+
+  const wings=[...new Set([...data.map(d=>d.wing),...dailyMain.map(d=>d.wing)])].sort();
+  renderMenu("wing",wings.map(w=>({val:w,label:w})),selWings,v=>{
+    if(selWings.has(v))selWings.delete(v);else selWings.add(v);cascadeWing();
+  },()=>{selWings=new Set(wings);cascadeWing()},()=>{selWings.clear();cascadeWing()});
+
+  const regions=[...new Set([...data,...dailyMain].filter(d=>selWings.has(d.wing)).map(d=>d.region))].sort();
+  renderMenu("region",regions.map(r=>({val:r,label:r})),selRegions,v=>{
+    if(selRegions.has(v))selRegions.delete(v);else selRegions.add(v);cascadeRegion();
+  },()=>{selRegions=new Set(regions);cascadeRegion()},()=>{selRegions.clear();cascadeRegion()});
+
+  const terrs=[...new Set([...data,...dailyMain].filter(d=>selWings.has(d.wing)&&selRegions.has(d.region)).map(d=>d.territory))].sort();
+  renderMenu("territory",terrs.map(t=>({val:t,label:t})),selTerritories,v=>{
+    if(selTerritories.has(v))selTerritories.delete(v);else selTerritories.add(v);
+    updateLabels();renderAll();
+  },()=>{selTerritories=new Set(terrs);buildMenus();renderAll()},()=>{selTerritories.clear();buildMenus();renderAll()});
+  updateLabels();
+}
+
+function cascadeWing(){
+  const regions=[...new Set([...getYTD(),...dailyMain].filter(d=>selWings.has(d.wing)).map(d=>d.region))];
+  selRegions=new Set(regions);cascadeRegion();
+}
+function cascadeRegion(){
+  const terrs=[...new Set([...getYTD(),...dailyMain].filter(d=>selWings.has(d.wing)&&selRegions.has(d.region)).map(d=>d.territory))];
+  selTerritories=new Set(terrs);buildMenus();renderAll();
+}
+
+function renderMenu(type,items,set,onToggle,onAll,onNone){
+  const menu=document.getElementById("menu-"+type);
+  menu.innerHTML=`<div class="drop-actions">
+    <button type="button" style="color:#4f46e5" id="all-${type}">Select All</button>
+    <button type="button" style="color:#e11d48" id="none-${type}">Clear</button>
+  </div>`+items.map(it=>`<label class="drop-item"><input type="checkbox" value="${it.val}" ${set.has(it.val)?"checked":""}/><span>${it.label}</span></label>`).join("");
+  menu.querySelector(`#all-${type}`).onclick=e=>{e.stopPropagation();onAll()};
+  menu.querySelector(`#none-${type}`).onclick=e=>{e.stopPropagation();onNone()};
+  menu.querySelectorAll("input").forEach(cb=>{
+    cb.onchange=()=>{const val=type==="month"?parseInt(cb.value):cb.value;onToggle(val);updateLabels()};
+  });
+}
+function updateLabels(){
+  document.getElementById("lbl-month").textContent=selMonths.size===12?"Month: All":`Month: ${selMonths.size} sel`;
+  document.getElementById("lbl-wing").textContent=`Wing: ${selWings.size} sel`;
+  document.getElementById("lbl-region").textContent=`Region: ${selRegions.size} sel`;
+  document.getElementById("lbl-territory").textContent=`Territory: ${selTerritories.size} sel`;
+}
+function toggleDrop(type){
+  document.querySelectorAll(".drop-menu").forEach(m=>{if(m.id!=="menu-"+type)m.classList.remove("open")});
+  document.getElementById("menu-"+type).classList.toggle("open");
+}
+document.addEventListener("click",e=>{if(!e.target.closest(".dropdown"))document.querySelectorAll(".drop-menu").forEach(m=>m.classList.remove("open"))});
+
+function resetFilters(){initFilters();crossFilter=null;document.getElementById("clear-sel-btn").classList.add("hidden");
+  ["search-sales","search-nd","search-daily"].forEach(id=>{const el=document.getElementById(id);if(el)el.value=""});renderAll()}
+function clearCrossFilter(){crossFilter=null;document.getElementById("clear-sel-btn").classList.add("hidden");renderAll()}
+function setCross(type,val){crossFilter={type,val};document.getElementById("clear-sel-btn").classList.remove("hidden");renderAll()}
+
+function filteredYTD(){
+  return getYTD().filter(d=>{
+    if(crossFilter){if(crossFilter.type==="wing"&&d.wing!==crossFilter.val)return false;if(crossFilter.type==="territory"&&d.territory!==crossFilter.val)return false}
+    return selWings.has(d.wing)&&selRegions.has(d.region)&&selTerritories.has(d.territory);
+  });
+}
+
+function renderAll(){
+  if(currentTab==="sales")renderSales();
+  else if(currentTab==="nd")renderND();
+  else renderDaily();
+}
+
+function renderSales(){
+  const data=filteredYTD();
+  const uW=new Set(data.map(d=>d.wing)).size,uR=new Set(data.map(d=>d.region)).size,uT=data.length;
+  let totT=0,totP25=0,totP26=0,totS25=0,totS26=0;
+  const mT=Array(12).fill(0),mP25=Array(12).fill(0),mP26=Array(12).fill(0),mS25=Array(12).fill(0),mS26=Array(12).fill(0);
+  const wingMap={},terrList=[];
+  data.forEach(d=>{
+    const t=sumMonths(d.target),p25=sumMonths(d.pri25),p26=sumMonths(d.pri26),s25=sumMonths(d.sec25),s26=sumMonths(d.sec26);
+    totT+=t;totP25+=p25;totP26+=p26;totS25+=s25;totS26+=s26;
+    selMonths.forEach(m=>{mT[m]+=d.target[m];mP25[m]+=d.pri25[m];mP26[m]+=d.pri26[m];mS25[m]+=d.sec25[m];mS26[m]+=d.sec26[m]});
+    wingMap[d.wing]=(wingMap[d.wing]||0)+p26;
+    terrList.push({...d,t,p25,p26,s25,s26,ach:t?p26/t*100:0,yoy:p25?(p26-p25)/p25*100:0});
+  });
+  document.getElementById("kpi-wings").textContent=uW;
+  document.getElementById("kpi-regions").textContent=uR;
+  document.getElementById("kpi-tms").textContent=uT;
+  const yoy=totP25?(totP26-totP25)/totP25*100:0;
+  document.getElementById("kpi-yoy").textContent=(yoy>=0?"+":"")+yoy.toFixed(1)+"%";
+  document.getElementById("kpi-ratio").textContent=(totP26?totS26/totP26*100:0).toFixed(1)+"%";
+  document.getElementById("kpi-avg").textContent=fmt(uT?totP26/uT:0);
+  document.getElementById("s-target").textContent=fmt(totT);
+  document.getElementById("s-pri26").textContent=fmt(totP26);
+  document.getElementById("s-ach").textContent=(totT?totP26/totT*100:0).toFixed(1)+"%";
+  document.getElementById("s-gap").textContent=fmt(totP26-totT);
+  document.getElementById("s-pri25").textContent=fmt(totP25);
+  document.getElementById("s-sec26").textContent=fmt(totS26);
+
+  const maxF=Math.max(totT,totP26,totS26,1);
+  document.getElementById("box-funnel").innerHTML=[
+    {l:"Target 2026",v:totT,c:"#64748b"},{l:"Primary 2026",v:totP26,c:"#4f46e5"},{l:"Secondary 2026",v:totS26,c:"#0284c7"}
+  ].map(f=>`<div class="funnel-row"><div class="funnel-meta"><span>${f.l}</span><span>${fmt(f.v)}</span></div><div class="funnel-track"><div class="funnel-fill" style="width:${f.v/maxF*100}%;background:${f.c}"></div></div></div>`).join("");
+
+  destroyChart("ch-target-pri");
+  charts["ch-target-pri"]=new Chart(document.getElementById("ch-target-pri"),{type:"bar",data:{labels:MONTHS,datasets:[
+    {label:"Target 26",data:mT,backgroundColor:"#cbd5e1",borderRadius:4},
+    {label:"Primary 26",data:mP26,backgroundColor:"#4f46e5",borderRadius:4}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{...dlPlugin,legend:{position:"top"}},scales:{y:{beginAtZero:true,ticks:{callback:v=>fmt(v)}}}}});
+
+  destroyChart("ch-pri-trend");
+  charts["ch-pri-trend"]=new Chart(document.getElementById("ch-pri-trend"),{type:"line",data:{labels:MONTHS,datasets:[
+    {label:"Pri 25",data:mP25,borderColor:"#94a3b8",tension:.3,fill:false},
+    {label:"Pri 26",data:mP26,borderColor:"#10b981",tension:.3,fill:false}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{datalabels:{display:false},legend:{position:"top"}},scales:{y:{beginAtZero:true,ticks:{callback:v=>fmt(v)}}}}});
+
+  destroyChart("ch-sec-trend");
+  charts["ch-sec-trend"]=new Chart(document.getElementById("ch-sec-trend"),{type:"line",data:{labels:MONTHS,datasets:[
+    {label:"Sec 25",data:mS25,borderColor:"#fbbf24",tension:.3,fill:false},
+    {label:"Sec 26",data:mS26,borderColor:"#0284c7",tension:.3,fill:false}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{datalabels:{display:false},legend:{position:"top"}},scales:{y:{beginAtZero:true,ticks:{callback:v=>fmt(v)}}}}});
+
+  const wL=Object.keys(wingMap).sort(),wV=wL.map(w=>wingMap[w]);
+  destroyChart("ch-wing");
+  charts["ch-wing"]=new Chart(document.getElementById("ch-wing"),{type:"doughnut",data:{labels:wL,datasets:[{data:wV,backgroundColor:["#4f46e5","#10b981","#0284c7","#d97706","#e11d48","#8b5cf6","#06b6d4","#84cc16"]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{datalabels:{color:"#fff",formatter:(v,ctx)=>{const t=ctx.dataset.data.reduce((a,b)=>a+b,0);return t?(v/t*100).toFixed(0)+"%":""}},legend:{position:"bottom",labels:{boxWidth:10,font:{size:10}}}}}});
+
+  const top10=[...terrList].sort((a,b)=>b.p26-a.p26).slice(0,10);
+  destroyChart("ch-top10");
+  charts["ch-top10"]=new Chart(document.getElementById("ch-top10"),{type:"bar",data:{labels:top10.map(t=>t.territory),datasets:[{label:"Pri 26",data:top10.map(t=>t.p26),backgroundColor:"#10b981",borderRadius:4}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{...dlPlugin,legend:{display:false}},scales:{x:{ticks:{callback:v=>fmt(v)}}}}});
+
+  const q=(document.getElementById("search-sales").value||"").toLowerCase();
+  document.getElementById("tbody-sales").innerHTML=terrList.filter(d=>`${d.wing} ${d.region} ${d.territory}`.toLowerCase().includes(q)).map(d=>{
+    const cls=d.ach>=100?"pill-green":d.ach>=80?"pill-amber":"pill-red";
+    return `<tr onclick="setCross('territory','${d.territory}')"><td>${d.wing}</td><td>${d.region}</td><td><b>${d.territory}</b></td>
+      <td class="num">${fmt(d.t)}</td><td class="num">${fmt(d.p25)}</td><td class="num c-indigo"><b>${fmt(d.p26)}</b></td>
+      <td class="num"><span class="pill ${cls}">${d.ach.toFixed(1)}%</span></td><td class="num">${d.yoy.toFixed(1)}%</td><td class="num">${fmt(d.s26)}</td></tr>`;
+  }).join("");
+
+  const ach=totT?totP26/totT*100:0;
+  let msg=`${uT} territories • Primary ${fmt(totP26)} vs Target ${fmt(totT)} (${ach.toFixed(1)}%). YoY ${yoy>=0?"+":""}${yoy.toFixed(1)}%. `;
+  msg+=ach<90?"Action: Focus bottom TMs, lift secondary offtake, raise daily run-rate in lagging wings.":"Action: Protect gains, expand coverage, prepare stretch targets.";
+  document.getElementById("ai-sales-body").textContent=msg;
+}
+
+function renderND(){
+  const data=filteredYTD();
+  let totReg=0,totCov=0;
+  const mReg=Array(12).fill(0),mCov=Array(12).fill(0);
+  const wingND={},terrList=[];
+  data.forEach(d=>{
+    let rSum=0,cSum=0,cnt=0;
+    selMonths.forEach(m=>{mReg[m]+=d.reg[m];mCov[m]+=d.cov[m];if(d.reg[m]>0){rSum+=d.reg[m];cSum+=d.cov[m];cnt++}});
+    const avgR=cnt?rSum/cnt:0,avgC=cnt?cSum/cnt:0;
+    totReg+=avgR;totCov+=avgC;
+    if(!wingND[d.wing])wingND[d.wing]={r:0,c:0};
+    wingND[d.wing].r+=avgR;wingND[d.wing].c+=avgC;
+    terrList.push({...d,avgR,avgC,nd:avgR?avgC/avgR*100:0,gap:Math.max(0,avgR-avgC)});
+  });
+  const ndPct=totReg?totCov/totReg*100:0;
+  document.getElementById("nd-reg").textContent=fmt(totReg);
+  document.getElementById("nd-cov").textContent=fmt(totCov);
+  document.getElementById("nd-pct").textContent=ndPct.toFixed(1)+"%";
+  document.getElementById("nd-gap").textContent=fmt(Math.max(0,totReg-totCov));
+
+  destroyChart("ch-nd-month");
+  charts["ch-nd-month"]=new Chart(document.getElementById("ch-nd-month"),{type:"bar",data:{labels:MONTHS,datasets:[
+    {label:"Register",data:mReg,backgroundColor:"#cbd5e1",borderRadius:3},
+    {label:"Covered",data:mCov,backgroundColor:"#10b981",borderRadius:3}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{...dlPlugin,legend:{position:"top"}},scales:{y:{beginAtZero:true,ticks:{callback:v=>fmt(v)}}}}});
+
+  const wL=Object.keys(wingND).sort(),wV=wL.map(w=>wingND[w].r?wingND[w].c/wingND[w].r*100:0);
+  destroyChart("ch-nd-wing");
+  charts["ch-nd-wing"]=new Chart(document.getElementById("ch-nd-wing"),{type:"bar",data:{labels:wL,datasets:[{label:"ND %",data:wV,backgroundColor:"#0284c7",borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{datalabels:{formatter:v=>v.toFixed(0)+"%",anchor:"end",align:"top",font:{size:9,weight:"600"}},legend:{display:false}},scales:{y:{beginAtZero:true,max:100,ticks:{callback:v=>v+"%"}}}}});
+
+  const bottom=[...terrList].filter(d=>d.avgR>0).sort((a,b)=>a.nd-b.nd).slice(0,10);
+  destroyChart("ch-nd-bottom");
+  charts["ch-nd-bottom"]=new Chart(document.getElementById("ch-nd-bottom"),{type:"bar",data:{labels:bottom.map(t=>t.territory),datasets:[{label:"ND %",data:bottom.map(t=>t.nd),backgroundColor:"#e11d48",borderRadius:4}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{datalabels:{formatter:v=>v.toFixed(0)+"%",anchor:"end",align:"right",font:{size:9,weight:"600"}},legend:{display:false}},scales:{x:{beginAtZero:true,max:100,ticks:{callback:v=>v+"%"}}}}});
+
+  const q=(document.getElementById("search-nd").value||"").toLowerCase();
+  document.getElementById("tbody-nd").innerHTML=terrList.filter(d=>`${d.wing} ${d.region} ${d.territory}`.toLowerCase().includes(q)).sort((a,b)=>a.nd-b.nd).map(d=>{
+    const cls=d.nd>=85?"pill-green":d.nd>=70?"pill-amber":"pill-red";
+    return `<tr onclick="setCross('territory','${d.territory}')"><td>${d.wing}</td><td>${d.region}</td><td><b>${d.territory}</b></td>
+      <td class="num">${fmt(d.avgR)}</td><td class="num c-emerald">${fmt(d.avgC)}</td><td class="num c-rose">${fmt(d.gap)}</td>
+      <td class="num"><span class="pill ${cls}">${d.nd.toFixed(1)}%</span></td></tr>`;
+  }).join("");
+
+  document.getElementById("ai-nd-body").textContent=`ND ${ndPct.toFixed(1)}% (${fmt(totCov)} / ${fmt(totReg)}). `+(ndPct<80?"Action: Activate outlets in bottom 10 TMs; set weekly coverage targets for ND < 70%.":"Action: Maintain coverage and convert new registers into secondary sales.");
+}
+
+function switchSub(sub){
+  currentSub=sub;
+  ["overview","product","terr","brand"].forEach(s=>{
+    document.getElementById("subpanel-"+s).classList.toggle("hidden",s!==sub);
+    document.getElementById("sub-"+s).classList.toggle("active",s===sub);
+  });
+  renderDaily();
+}
+
+function renderDaily(){
+  const prod=currentProduct;
+  const rows=dailyMain.filter(d=>{
+    if(crossFilter&&crossFilter.type==="territory"&&d.territory!==crossFilter.val)return false;
+    if(crossFilter&&crossFilter.type==="wing"&&d.wing!==crossFilter.val)return false;
+    return !selWings.size||selWings.has(d.wing);
+  });
+
+  // Aggregate per product for product panel
+  const prodAgg={};
+  PRODUCTS.forEach(p=>{
+    let t=0,till=0,priCM=0,priD=0,delCM=0,stock=0;
+    rows.forEach(d=>{
+      const b=d.blocks[p]||Array(10).fill(0);
+      t+=b[0];till+=b[1];priD+=b[2];priCM+=b[3];delCM+=b[5];stock+=b[9];
+    });
+    const drr=workDays.elapsed?priCM/workDays.elapsed:0;
+    const rem=Math.max(1,workDays.total-workDays.elapsed);
+    const rrr=(t-priCM)/rem;
+    const land=drr*workDays.total;
+    prodAgg[p]={t,till,priCM,priD,delCM,stock,drr,rrr,land,ach:t?priCM/t*100:0,fill:priCM?delCM/priCM*100:0};
+  });
+
+  // Current product KPIs (overview)
+  const a=prodAgg[prod]||{t:0,till:0,priCM:0,priD:0,delCM:0,stock:0,drr:0,rrr:0,land:0,ach:0,fill:0};
+  const remDays=Math.max(1,workDays.total-workDays.elapsed);
+  document.getElementById("d-target").textContent=fmt(a.t);
+  document.getElementById("d-till").textContent=fmt(a.till);
+  document.getElementById("d-pri-cm").textContent=fmt(a.priCM);
+  document.getElementById("d-pri-d").textContent=fmt(a.priD);
+  document.getElementById("d-stock").textContent=fmt(a.stock);
+  document.getElementById("d-wd").textContent=`${workDays.total} / ${workDays.elapsed}`;
+  document.getElementById("d-drr").textContent=fmt(a.drr);
+  document.getElementById("d-rrr").textContent=fmt(a.rrr);
+  document.getElementById("d-gap").textContent=fmt(a.rrr-a.drr);
+  const badge=document.getElementById("d-badge");
+  if(a.drr>=a.rrr){badge.textContent="On Track";badge.className="badge-track on-track"}
+  else{badge.textContent="Behind Pace";badge.className="badge-track behind"}
+  const pace=a.till?a.priCM/a.till*100:0;
+  document.getElementById("d-pace").textContent=pace.toFixed(1)+"%";
+  document.getElementById("d-land").textContent=fmt(a.land);
+  document.getElementById("d-land-pct").textContent=(a.t?a.land/a.t*100:0).toFixed(1)+"%";
+  document.getElementById("d-cover").textContent=a.drr?(a.stock/a.drr).toFixed(1):"0";
+  document.getElementById("d-fill").textContent=a.fill.toFixed(1)+"%";
+
+  // Daily trend
+  const raw=dailyRaw.filter(r=>r.product===prod&&(!selWings.size||selWings.has(r.wing)));
+  const byDay={};raw.forEach(r=>{byDay[r.day]=(byDay[r.day]||0)+r.sales});
+  const days=Object.keys(byDay).map(Number).sort((a,b)=>a-b);
+  destroyChart("ch-daily-trend");
+  charts["ch-daily-trend"]=new Chart(document.getElementById("ch-daily-trend"),{type:"line",data:{labels:days.map(d=>"D"+d),datasets:[{label:"Sales",data:days.map(d=>byDay[d]),borderColor:"#4f46e5",backgroundColor:"rgba(79,70,229,.12)",fill:true,tension:.3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{...dlPlugin,legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{callback:v=>fmt(v)}}}}});
+
+  // Pacing bar
+  destroyChart("ch-pace-bar");
+  charts["ch-pace-bar"]=new Chart(document.getElementById("ch-pace-bar"),{type:"bar",data:{labels:["Target","Till Day","Pri CM","Proj Land"],datasets:[{data:[a.t,a.till,a.priCM,a.land],backgroundColor:["#94a3b8","#cbd5e1","#4f46e5","#10b981"],borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{...dlPlugin,legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{callback:v=>fmt(v)}}}}});
+
+  // Product panel
+  document.getElementById("prod-kpi-row").innerHTML=PRODUCTS.map(p=>{
+    const x=prodAgg[p];
+    return `<div class="card"><div class="kpi-label">${p} Ach %</div><div class="kpi-val ${x.ach>=100?"c-emerald":x.ach>=80?"c-amber":"c-rose"}">${x.ach.toFixed(1)}%</div><div class="kpi-sub">${fmt(x.priCM)} / ${fmt(x.t)}</div></div>`;
+  }).join("");
+
+  destroyChart("ch-prod-tgt");
+  charts["ch-prod-tgt"]=new Chart(document.getElementById("ch-prod-tgt"),{type:"bar",data:{labels:PRODUCTS,datasets:[
+    {label:"Target",data:PRODUCTS.map(p=>prodAgg[p].t),backgroundColor:"#cbd5e1",borderRadius:4},
+    {label:"Primary CM",data:PRODUCTS.map(p=>prodAgg[p].priCM),backgroundColor:"#4f46e5",borderRadius:4}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{...dlPlugin,legend:{position:"top"}},scales:{y:{beginAtZero:true,ticks:{callback:v=>fmt(v)}}}}});
+
+  destroyChart("ch-prod-ach");
+  charts["ch-prod-ach"]=new Chart(document.getElementById("ch-prod-ach"),{type:"bar",data:{labels:PRODUCTS,datasets:[{label:"Ach %",data:PRODUCTS.map(p=>prodAgg[p].ach),backgroundColor:PRODUCTS.map(p=>prodAgg[p].ach>=100?"#10b981":prodAgg[p].ach>=80?"#f59e0b":"#e11d48"),borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{datalabels:{formatter:v=>v.toFixed(1)+"%",anchor:"end",align:"top",font:{size:11,weight:"700"}},legend:{display:false}},scales:{y:{beginAtZero:true,max:Math.max(120,...PRODUCTS.map(p=>prodAgg[p].ach)),ticks:{callback:v=>v+"%"}}}}});
+
+  destroyChart("ch-prod-compare");
+  charts["ch-prod-compare"]=new Chart(document.getElementById("ch-prod-compare"),{type:"bar",data:{labels:PRODUCTS,datasets:[
+    {label:"Target",data:PRODUCTS.map(p=>prodAgg[p].t),backgroundColor:"#94a3b8"},
+    {label:"Pri CM",data:PRODUCTS.map(p=>prodAgg[p].priCM),backgroundColor:"#4f46e5"},
+    {label:"Proj Land",data:PRODUCTS.map(p=>prodAgg[p].land),backgroundColor:"#10b981"},
+    {label:"Stock",data:PRODUCTS.map(p=>prodAgg[p].stock),backgroundColor:"#f59e0b"}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{datalabels:{display:false},legend:{position:"top"}},scales:{y:{beginAtZero:true,ticks:{callback:v=>fmt(v)}}}}});
+
+  document.getElementById("tbody-prod").innerHTML=PRODUCTS.map(p=>{
+    const x=prodAgg[p];
+    const cls=x.ach>=100?"pill-green":x.ach>=80?"pill-amber":"pill-red";
+    return `<tr><td><b>${p}</b></td><td class="num">${fmt(x.t)}</td><td class="num">${fmt(x.till)}</td><td class="num c-indigo">${fmt(x.priCM)}</td>
+      <td class="num"><span class="pill ${cls}">${x.ach.toFixed(1)}%</span></td><td class="num">${fmt(x.drr)}</td><td class="num">${fmt(x.rrr)}</td>
+      <td class="num">${fmt(x.land)}</td><td class="num">${fmt(x.stock)}</td><td class="num">${x.fill.toFixed(1)}%</td></tr>`;
+  }).join("");
+
+  // Territory table
+  const terrList=rows.map(d=>{
+    const b=d.blocks[prod]||Array(10).fill(0);
+    const drr=workDays.elapsed?b[3]/workDays.elapsed:0;
+    const land=drr*workDays.total;
+    return{...d,b,drr,land,ach:b[0]?b[3]/b[0]*100:0};
+  });
+  const q=(document.getElementById("search-daily")?.value||"").toLowerCase();
+  document.getElementById("tbody-daily").innerHTML=terrList.filter(d=>`${d.wing} ${d.region} ${d.territory}`.toLowerCase().includes(q)).map(d=>{
+    const cls=d.ach>=100?"pill-green":d.ach>=80?"pill-amber":"pill-red";
+    return `<tr onclick="setCross('territory','${d.territory}')"><td>${d.wing}</td><td>${d.region}</td><td><b>${d.territory}</b></td>
+      <td class="num">${fmt(d.b[0])}</td><td class="num">${fmt(d.b[1])}</td><td class="num c-indigo">${fmt(d.b[3])}</td>
+      <td class="num"><span class="pill ${cls}">${d.ach.toFixed(1)}%</span></td><td class="num">${fmt(d.b[9])}</td>
+      <td class="num">${fmt(d.drr)}</td><td class="num">${fmt(d.land)}</td></tr>`;
+  }).join("");
+
+  // Brand / SKU
+  const brandMap={},skuMap={};
+  raw.forEach(r=>{
+    brandMap[r.brand]=(brandMap[r.brand]||0)+r.sales;
+    const k=r.brand+" | "+r.sku;skuMap[k]=(skuMap[k]||0)+r.sales;
+  });
+  const topB=Object.entries(brandMap).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const topS=Object.entries(skuMap).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const totRaw=raw.reduce((s,r)=>s+r.sales,0)||1;
+
+  destroyChart("ch-brand");
+  charts["ch-brand"]=new Chart(document.getElementById("ch-brand"),{type:"bar",data:{labels:topB.map(x=>x[0]||"—"),datasets:[{data:topB.map(x=>x[1]),backgroundColor:"#4f46e5",borderRadius:4}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{...dlPlugin,legend:{display:false}},scales:{x:{ticks:{callback:v=>fmt(v)}}}}});
+
+  destroyChart("ch-sku");
+  charts["ch-sku"]=new Chart(document.getElementById("ch-sku"),{type:"bar",data:{labels:topS.map(x=>x[0]),datasets:[{data:topS.map(x=>x[1]),backgroundColor:"#10b981",borderRadius:4}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{...dlPlugin,legend:{display:false}},scales:{x:{ticks:{callback:v=>fmt(v)}}}}});
+
+  document.getElementById("tbody-brand").innerHTML=Object.entries(skuMap).sort((a,b)=>b[1]-a[1]).slice(0,30).map(([k,v])=>{
+    const [br,sk]=k.split(" | ");
+    return `<tr><td>${br||"—"}</td><td>${sk||"—"}</td><td class="num">${fmt(v)}</td><td class="num">${(v/totRaw*100).toFixed(1)}%</td></tr>`;
+  }).join("");
+
+  let msg=`${prod}: Pacing ${pace.toFixed(1)}%. DRR ${fmt(a.drr)} vs RRR ${fmt(a.rrr)}. Projected ${fmt(a.land)} (${(a.t?a.land/a.t*100:0).toFixed(1)}%). `;
+  msg+=a.drr<a.rrr?`Action: Raise daily primary by ~${fmt(a.rrr-a.drr)}. Push secondary from high-stock TMs.`:"Action: Maintain run-rate; convert stock into secondary.";
+  document.getElementById("ai-daily-body").textContent=msg;
+}
+
+function switchTab(tab){
+  currentTab=tab;
+  ["sales","nd","daily"].forEach(t=>{
+    document.getElementById("tab-"+t).classList.toggle("hidden",t!==tab);
+    document.getElementById("nav-"+t).classList.toggle("active",t===tab);
+  });
+  document.getElementById("page-title").textContent=tab==="sales"?"Sales Performance":tab==="nd"?"ND Coverage Report":"Current Month";
+  document.getElementById("tab-"+tab).classList.add("slide-in");
+  renderAll();
+}
+function switchProduct(p){
+  currentProduct=p;
+  PRODUCTS.forEach(x=>document.getElementById("prod-"+x).classList.toggle("active",x===p));
+  document.getElementById("active-badge").textContent=p;
+  initFilters();renderAll();
+}
+function exportCSV(){
+  const data=filteredYTD();
+  const rows=[["Wing","Region","Territory","Target26","Pri25","Pri26","Sec25","Sec26","RegAvg","CovAvg","ND%"]];
+  data.forEach(d=>{
+    const t=sumMonths(d.target),p25=sumMonths(d.pri25),p26=sumMonths(d.pri26),s25=sumMonths(d.sec25),s26=sumMonths(d.sec26);
+    let r=0,c=0,n=0;selMonths.forEach(m=>{if(d.reg[m]>0){r+=d.reg[m];c+=d.cov[m];n++}});
+    const ra=n?r/n:0,ca=n?c/n:0;
+    rows.push([d.wing,d.region,d.territory,t,p25,p26,s25,s26,Math.round(ra),Math.round(ca),ra?(ca/ra*100).toFixed(2):0]);
+  });
+  const blob=new Blob([rows.map(r=>r.join(",")).join("\n")],{type:"text/csv"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`PLF_${currentProduct}_${currentTab}.csv`;a.click();
+}
+
+syncAll();
+</script>
+</body>
+</html>
